@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Liaison locale au projet Vercel (créée par `vercel link`).
 .vercel
+
+# graphify (carte du code pour Claude, regénérée en local)
+graphify-out/
