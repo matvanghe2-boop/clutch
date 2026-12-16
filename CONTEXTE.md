@@ -20,6 +20,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Synchro régulière : **cron-job.org → `/api/sync` toutes les 5 min** (`Authorization: Bearer CRON_SECRET`).
   Secours : passe après visite si les données ont > 2 h 30, cron Vercel quotidien. Synchro GitHub Actions retirée.
 - Variables posées par l'utilisateur : `CLUTCH_ADMIN_PIN` (Réglages, navigateur déverrouillé), `VAPID_PRIVATE_KEY`, `CRON_SECRET`.
+- Vérification imposée en fin de tour (hook global) : `npm run typecheck && npm test` (`.claude/verify.json`).
 
 ## Architecture (repères)
 - Moteur de synchro : `src/lib/sync/engine.ts` (`runPass`), appelé par `scripts/refresh.ts`, `after()` et `/api/sync`.
@@ -50,6 +51,10 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 
 ## État actuel
 - En production depuis le 2026-11-04. Dernier travail le 2026-11-12 (Web Push, pronostics sans heure).
+
+## Tâche en cours
+
+Aucune. Avant de modifier du code, écrire ici l'objectif, des lignes « Fini quand : … » vérifiables et, au fil du travail, les impasses (pistes essayées qui ont échoué).
 
 ## Prochaines étapes / idées en attente
 - Aucune demande en cours.

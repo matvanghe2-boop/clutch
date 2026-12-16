@@ -1,0 +1,5 @@
+{
+  "commande": "npm run typecheck && npm test",
+  "delai_s": 300,
+  "essais_max": 3
+}
