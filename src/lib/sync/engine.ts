@@ -15,7 +15,10 @@ import { parseListing } from "../liquipedia/listing";
 import { parsePortal } from "../liquipedia/portal";
 import { parseSeasonStandings, parseVrs } from "../liquipedia/rankings";
 import { parseMatchHistory, parsePalmares, parseTeamPage } from "../liquipedia/team-page";
+import { parseMatchTicker } from "../liquipedia/ticker";
 import { parseTournamentPage } from "../liquipedia/tournament-page";
+import { parseTransfers } from "../liquipedia/transfers";
+import { readNews } from "../news";
 import { recordMoves, scheduleOf } from "../schedule";
 import { fetchPhotos, photoKey, stalePhotos, wantedPhotos } from "./photos";
 import { tournamentKey } from "../snapshot";
@@ -69,6 +72,11 @@ function ttls(profile: Profile) {
     opponent: DAY,
     ranking: DAY,
     palmares: 3 * DAY,
+    /** Page « Liquipedia:Matches » : les prochains matchs du wiki, dont ceux que la page d'équipe tait. */
+    ticker: frequent ? 20 * MIN : 30 * MIN,
+    transfers: 3 * HOUR,
+    /** Flux RSS d'actus : hors Liquipedia, sans compter dans les pages de la passe. */
+    news: 30 * MIN,
     failure: 15 * MIN,
     missing: DAY,
   };
@@ -78,7 +86,9 @@ function ttls(profile: Profile) {
 const RECENT_WINDOW_S = 21 * 24 * 3600;
 /** Une compétition surveillée est lue en détail dans les 45 jours qui précèdent son début. */
 const WATCH_HORIZON_DAYS = 45;
-const MAX_TOURNAMENTS = 30;
+const MAX_TOURNAMENTS = 36;
+/** Une compétition plus longue est une saison (CDL) : ses phases sont déjà des compétitions à part. */
+const EVENT_MAX_DAYS = 45;
 /** Taille maximale de l'historique gardé par équipe. */
 const MAX_HISTORY = 400;
 
@@ -119,14 +129,18 @@ interface Task {
   label: string;
   priority: number;
   staleness: number;
+  /** Ne lit pas Liquipedia (flux RSS) : ne compte pas dans le nombre de pages de la passe. */
+  free?: boolean;
   run: (snap: Snapshot) => Promise<string>;
 }
 
-interface Discovered {
+export interface Discovered {
   wiki: GameId;
   page: string;
   /** « team » : la page d'une équipe suivie y renvoie ; « portal » : une liste seulement. */
   origin: "team" | "portal";
+  /** Une phase (sous-page) : la clé de sa compétition, dont elle prend les dates si elle n'en a pas. */
+  parent?: string;
 }
 
 /** Un match de l'équipe se joue dans les trois heures, ou se joue. */
@@ -142,16 +156,20 @@ function playingSoon(snap: Snapshot, team: FollowedTeam): boolean {
  * puis résultats récents), celles à venir ou en cours de la liste de chaque
  * jeu, et les grandes compétitions surveillées qui approchent.
  */
-function discover(snap: Snapshot, teams: FollowedTeam[]): Map<string, Discovered> {
+export function discover(snap: Snapshot, teams: FollowedTeam[]): Map<string, Discovered> {
   const out = new Map<string, Discovered>();
-  const add = (wiki: GameId, origin: Discovered["origin"], page?: string, name?: string) => {
+  const add = (wiki: GameId, origin: Discovered["origin"], page?: string, name?: string, parent?: string) => {
     if (!page || out.size >= MAX_TOURNAMENTS) return;
     if (IGNORE_TOURNAMENTS.some((r) => r.test(page) || (name !== undefined && r.test(name)))) return;
     const key = tournamentKey(wiki, page);
-    if (!out.has(key)) out.set(key, { wiki, page, origin });
+    if (!out.has(key)) out.set(key, { wiki, page, origin, ...(parent ? { parent } : {}) });
   };
   for (const team of teams)
     for (const m of snap.teams[team.id]?.upcoming ?? []) add(team.game, "team", m.tournament?.page, m.tournament?.name);
+  // La page « Matches » du wiki connaît des matchs que la page d'équipe ne montre pas (encore).
+  for (const team of teams)
+    for (const m of snap.tickers?.[team.game]?.matches ?? [])
+      if (!m.finished && m.opponents.some((o) => isTeam(o, team))) add(team.game, "team", m.tournament?.page, m.tournament?.name);
   for (const team of teams)
     for (const r of snap.teams[team.id]?.recent ?? [])
       if (nowS() - r.timestamp < RECENT_WINDOW_S) add(team.game, "team", r.tournament.page, r.tournament.name);
@@ -164,6 +182,17 @@ function discover(snap: Snapshot, teams: FollowedTeam[]): Map<string, Discovered
     for (const e of listing.entries)
       if (e.status !== "completed" && (e.startDate ?? "9999") <= horizon && watchingTeam(teams, e.wiki, e.page, e.tier))
         add(e.wiki, "portal", e.page, e.name);
+  // Les phases d'une compétition en cours ou à venir que dispute (ou devrait disputer) une équipe suivie :
+  // un Major range ses matchs sur ses sous-pages (« …/Stage 3 »), sa page mère n'en a aucun. Sans elles,
+  // un match sans heure exacte n'apparaissait nulle part (la page d'équipe ne liste que les matchs à l'heure connue).
+  const yesterday = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+  for (const [key, ref] of [...out]) {
+    const t = snap.tournaments[key];
+    if (!t?.subpages?.length || (t.endDate ?? t.startDate ?? "9999") < yesterday) continue;
+    if (t.startDate && t.endDate && (Date.parse(t.endDate) - Date.parse(t.startDate)) / DAY > EVENT_MAX_DAYS) continue;
+    if (t.participating === false && !watchingTeam(teams, t.wiki, t.page, t.info["Liquipedia Tier"])) continue;
+    for (const page of t.subpages) add(ref.wiki, "portal", page, undefined, key);
+  }
   return out;
 }
 
@@ -387,6 +416,60 @@ function plan(snap: Snapshot, teams: FollowedTeam[], opts: PassOptions, done: Se
       });
     }
 
+    for (const wiki of games) {
+      const key = `ticker:${wiki}`;
+      const age = ageOf(snap.tickers?.[wiki]?.fetchedAt);
+      if (!due(key, age, t.ticker) || failedRecently(key)) continue;
+      tasks.push({
+        key,
+        label: `prochains matchs du wiki (${wiki})`,
+        priority: 2.2,
+        staleness: age,
+        run: async (s) => {
+          const all = parseMatchTicker((await parsePage(wiki, "Liquipedia:Matches", onWait)).html, wiki);
+          const ofGame = teams.filter((f) => f.game === wiki);
+          const mine = all.filter((m) => m.opponents.some((o) => ofGame.some((f) => isTeam(o, f))));
+          s.tickers = { ...s.tickers, [wiki]: { matches: mine, fetchedAt: new Date().toISOString() } };
+          return `${mine.length} matchs de mes équipes sur ${all.length}`;
+        },
+      });
+    }
+
+    for (const wiki of games) {
+      const key = `transfers:${wiki}`;
+      const age = ageOf(snap.transfers?.[wiki]?.fetchedAt);
+      if (!due(key, age, t.transfers) || failedRecently(key)) continue;
+      tasks.push({
+        key,
+        label: `mercato (${wiki})`,
+        priority: 3.6,
+        staleness: age,
+        run: async (s) => {
+          const rows = parseTransfers((await parsePage(wiki, "Portal:Transfers", onWait)).html);
+          s.transfers = { ...s.transfers, [wiki]: { rows, fetchedAt: new Date().toISOString() } };
+          return `${rows.length} mouvements`;
+        },
+      });
+    }
+
+    for (const wiki of games) {
+      const key = `news:${wiki}`;
+      const age = ageOf(snap.news?.[wiki]?.fetchedAt);
+      if (!due(key, age, t.news) || failedRecently(key)) continue;
+      tasks.push({
+        key,
+        label: `actus (${wiki})`,
+        priority: 3.55,
+        staleness: age,
+        free: true,
+        run: async (s) => {
+          const items = await readNews(wiki);
+          s.news = { ...s.news, [wiki]: { items, fetchedAt: new Date().toISOString() } };
+          return `${items.length} articles`;
+        },
+      });
+    }
+
     for (const team of teams) {
       const key = `history:${team.id}`;
       const age = ageOf(snap.historyFetchedAt?.[team.id]);
@@ -563,6 +646,10 @@ function plan(snap: Snapshot, teams: FollowedTeam[], opts: PassOptions, done: Se
         const page = await parsePage(ref.wiki, ref.page, onWait);
         const parsed = parseTournamentPage(page.html, ref.wiki, ref.page);
         const tour: Tournament = { key, wiki: ref.wiki, page: ref.page, ...parsed, fetchedAt: new Date().toISOString() };
+        if (!tour.subpages?.length) delete tour.subpages;
+        // Une phase sans infobox (« …/Stage 3 ») se tient dans les dates de sa compétition.
+        const parent = ref.parent ? s.tournaments[ref.parent] : undefined;
+        if (!tour.startDate && parent?.startDate) Object.assign(tour, { startDate: parent.startDate, endDate: parent.endDate });
         tour.participating = involvesFollowed(tour, ref.origin, teams);
         harvestGames(s, teams, tour);
         // Sans équipe suivie, seules les dates servent : inutile de garder les phases.
@@ -586,8 +673,8 @@ function prune(snap: Snapshot, teams: FollowedTeam[]) {
   for (const store of [snap.history, snap.palmares, snap.games, snap.harvested, snap.historySource, snap.historyFetchedAt]) {
     if (store) for (const id of Object.keys(store)) if (!ids.has(id)) delete store[id];
   }
-  if (snap.rankings)
-    for (const game of Object.keys(snap.rankings) as GameId[]) if (!teams.some((t) => t.game === game)) delete snap.rankings[game];
+  for (const byGame of [snap.rankings, snap.tickers, snap.transfers, snap.news])
+    if (byGame) for (const game of Object.keys(byGame) as GameId[]) if (!teams.some((t) => t.game === game)) delete byGame[game];
   if (!teams.every((t) => snap.teams[t.id])) return;
   if (snap.opponents) {
     const wanted = new Set(upcomingOpponents(snap).map((o) => opponentKey(o.wiki, o.page)));
@@ -629,7 +716,7 @@ export async function runPass(snap: Snapshot, opts: PassOptions): Promise<PassRe
     }
     log(`↻ ${task.label}…`);
     done.add(task.key);
-    pages++;
+    if (!task.free) pages++;
     // L'horaire avant la lecture : s'il bouge, le site le signalera (« heure changée »).
     const schedule = scheduleOf(snap);
     try {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formOf } from "@/lib/derive";
-import { dedupePredictions, findPick, judge, possibleScores, samePick, validScore } from "@/lib/predictions";
+import { formOf, predictionResult, resolvePrediction, resolvePredictions } from "@/lib/derive";
+import { awaitingPick } from "@/lib/picks";
+import { dedupePredictions, findPick, judge, possibleScores, type Prediction, samePick, validScore } from "@/lib/predictions";
+import { emptySnapshot } from "@/lib/snapshot";
+import type { Match, Snapshot, TeamRef } from "@/lib/types";
 
 describe("scores possibles selon le format", () => {
   it.each([
@@ -82,5 +85,95 @@ describe("un seul pronostic par match", () => {
   it("ne rapproche pas deux adversaires encore inconnus", () => {
     const tbd = { ...base, opponent: { name: "À déterminer" } };
     expect(samePick(tbd, { ...tbd })).toBe(false);
+  });
+});
+
+describe("pronostic posé contre « à déterminer »", () => {
+  // Cas réel (RLCS Kick-Off, 13 décembre) : prono à 21 h contre « à déterminer » ; le match s'est joué à
+  // 20 h 50 contre Twisted Minds, et le même match a été pronostiqué une seconde fois.
+  const T = 1797195000;
+  const M8: TeamRef = { name: "Gentle Mates", page: "Gentle Mates" };
+  const TWIS: TeamRef = { name: "Twisted Minds", page: "Twisted Minds" };
+  const FUR: TeamRef = { name: "FURIA", page: "FURIA" };
+  const KICK = { name: "RLCS Club Championship 2027 - Kick-Off", page: "Rocket League Championship Series/Club Championship/2027/Kick-Off" };
+  const tbdId = `rocketleague:${T + 600}:gentle-mates~tbd`;
+  const tbd: Prediction = {
+    us: 3,
+    them: 2,
+    at: "2026-12-09T21:46:00Z",
+    wiki: "rocketleague",
+    teamId: "m8-rl",
+    opponent: { name: "À déterminer" },
+    timestamp: T + 600,
+    tournament: KICK.name,
+  };
+  const m = (id: string, ts: number, them: TeamRef, done?: [string, string]): Match => ({
+    id,
+    wiki: "rocketleague",
+    timestamp: ts,
+    finished: Boolean(done),
+    opponents: [M8, them],
+    scores: done ?? [null, null],
+    winner: done ? (Number(done[0]) > Number(done[1]) ? 1 : 2) : undefined,
+    tournament: KICK,
+    streams: [],
+    games: [],
+  });
+
+  function snapshot(finished: boolean): Snapshot {
+    const snap = emptySnapshot();
+    snap.followed = [{ id: "m8-rl", game: "rocketleague", page: "Gentle Mates" }];
+    snap.teams["m8-rl"] = { id: "m8-rl", name: "Gentle Mates", upcoming: [], recent: [], fetchedAt: "2026-12-13T20:00:00Z" };
+    snap.tournaments[`rocketleague:${KICK.page}`] = {
+      key: `rocketleague:${KICK.page}`,
+      wiki: "rocketleague",
+      page: KICK.page,
+      name: KICK.name,
+      info: {},
+      participating: true,
+      fetchedAt: "2026-12-13T20:00:00Z",
+      stages: [
+        {
+          title: "Playoffs",
+          anchor: "Playoffs",
+          blocks: [
+            {
+              kind: "matchlist",
+              list: {
+                title: "Playoffs",
+                matches: [
+                  // Le match précédent, contre un autre adversaire, 1 h 50 plus tôt.
+                  m(`rocketleague:${T - 6600}:furia~gentle-mates`, T - 6600, FUR, ["4", "2"]),
+                  m(`rocketleague:${T}:gentle-mates~twisted-minds`, T, TWIS, finished ? ["4", "1"] : undefined),
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    return snap;
+  }
+
+  it("prend l'adversaire du match le plus proche dans le temps, une fois connu", () => {
+    expect(resolvePrediction(snapshot(false), tbd).opponent).toMatchObject({ name: "Twisted Minds", page: "Twisted Minds" });
+  });
+
+  it("est jugé quand ce match est joué", () => {
+    expect(predictionResult(snapshot(true), tbdId, tbd)).toEqual({ us: 4, them: 1 });
+  });
+
+  it("compte comme déjà pronostiqué : le match ne revient pas dans le tas", () => {
+    expect(awaitingPick(snapshot(false), { [tbdId]: tbd }, T - 3600, 7 * 86400).map((o) => o.them?.name)).not.toContain("Twisted Minds");
+  });
+
+  it("un second prono sur le même match remplace le premier", () => {
+    const known: Prediction = { ...tbd, us: 4, them: 1, at: "2026-12-13T20:26:00Z", opponent: { name: "Twisted Minds", page: "Twisted Minds" }, timestamp: T };
+    const all = resolvePredictions(snapshot(false), { [tbdId]: tbd, [`rocketleague:${T}:gentle-mates~twisted-minds`]: known });
+    expect(Object.keys(all)).toEqual([`rocketleague:${T}:gentle-mates~twisted-minds`]);
+  });
+
+  it("reste « à déterminer » sans match connu à moins de 3 h", () => {
+    expect(resolvePrediction(snapshot(false), { ...tbd, timestamp: T + 5 * 3600 }).opponent.name).toBe("À déterminer");
   });
 });

@@ -144,6 +144,11 @@ export interface Tournament {
    */
   participating?: boolean;
   stages: Stage[];
+  /**
+   * Phases tenues sur des sous-pages (« …/Stage 3 », « …/Playoffs »), d'après les onglets de la page :
+   * un Major y range tous ses matchs, la page mère n'en a aucun.
+   */
+  subpages?: string[];
   fetchedAt: string;
 }
 
@@ -262,6 +267,15 @@ export interface Snapshot {
    * Elles ne s'affichent que sur le navigateur déverrouillé : voir src/lib/photos.ts.
    */
   photos?: Record<string, PlayerPhoto>;
+  /**
+   * Page « Liquipedia:Matches » de chaque jeu : les prochains matchs du wiki, dont ceux que la page d'une
+   * équipe n'affiche pas encore. On n'en garde que ceux des équipes suivies.
+   */
+  tickers?: Partial<Record<GameId, { matches: Match[]; fetchedAt: string }>>;
+  /** Mercato de chaque jeu (Portal:Transfers de Liquipedia), du plus récent au plus ancien. */
+  transfers?: Partial<Record<GameId, { rows: Transfer[]; fetchedAt: string }>>;
+  /** Actus de chaque jeu, lues dans des flux RSS publics (voir src/lib/news.ts). */
+  news?: Partial<Record<GameId, { items: NewsItem[]; fetchedAt: string }>>;
   /** Échecs récents par clé de tâche, pour espacer les nouvelles tentatives. */
   failures: Record<string, { at: string; message: string }>;
 }
@@ -401,4 +415,31 @@ export interface OpponentSnapshot {
   recent: RecentMatch[];
   info?: TeamInfo;
   fetchedAt: string;
+}
+
+/** Un mouvement du mercato : un ou plusieurs joueurs, d'une équipe (ou de nulle part) vers une autre. */
+export interface Transfer {
+  /** AAAA-MM-JJ. */
+  date: string;
+  players: { name: string; page?: string }[];
+  /** Équipe quittée ; absente pour un joueur sans équipe. */
+  from?: TeamRef;
+  to?: TeamRef;
+  /** Rôle tenu avant ou après, quand ce n'est pas joueur titulaire (« Coach », « Substitute », « Inactive »). */
+  fromRole?: string;
+  toRole?: string;
+  /** L'annonce citée par Liquipedia. */
+  ref?: string;
+}
+
+/** Un article d'un flux d'actus. */
+export interface NewsItem {
+  title: string;
+  link: string;
+  /** Nom du site (« HLTV », « Dexerto »). */
+  source: string;
+  /** Date de publication, ISO. */
+  at?: string;
+  /** Début du chapeau, en texte brut. */
+  summary?: string;
 }

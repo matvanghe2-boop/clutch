@@ -143,6 +143,13 @@ export async function SiteHeader() {
               </span>
             )}
           </NavLink>
+          <NavLink href="/news" title="News : mercato et actus de mes jeux">
+            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M5 4.5h11.5v14a2 2 0 0 0 2 2H6.5A2.5 2.5 0 0 1 4 18V5.5a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+              <path d="M16.5 9H20v9.5a2 2 0 0 1-2 2M7.5 8.5h5.5M7.5 12h5.5M7.5 15.5h3.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden lg:inline">News</span>
+          </NavLink>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />
           {teamsOf(snap).map((t) => {
             const data = snap.teams[t.id];

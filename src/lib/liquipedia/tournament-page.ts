@@ -14,7 +14,7 @@ import type {
   TournamentRef,
 } from "../types";
 import { labelRounds } from "../bracket";
-import { type El, logoFrom, makeMatch, popupInfo, scoreWinner, teamFrom, text } from "./html";
+import { type El, logoFrom, makeMatch, parseHref, popupInfo, scoreWinner, teamFrom, text } from "./html";
 
 export interface ParsedTournament {
   name: string;
@@ -24,6 +24,8 @@ export interface ParsedTournament {
   endDate?: string;
   participants: TeamRef[];
   stages: Stage[];
+  /** Sous-pages de phases, d'après les onglets en tête de page (vide sans onglets). */
+  subpages: string[];
 }
 
 /** « 2026-11-13 » → tel quel ; une date incomplète (« 2026-11-?? ») ne sert pas au calendrier. */
@@ -115,7 +117,22 @@ export function parseTournamentPage(html: string, wiki: GameId, page: string): P
     endDate: isoDate(info["End Date"]) ?? isoDate(info["Start Date"]),
     participants: parseParticipants($),
     stages: stages.filter((s) => s.blocks.length),
+    subpages: parseSubpages($, page),
   };
+}
+
+/**
+ * Les onglets d'une compétition à phases (« Overview | Stage 1 | Stage 2 | Stage 3 | Playoffs ») : sur la
+ * page mère, chaque phase est une sous-page, et c'est là que Liquipedia range les matchs. On ne garde que
+ * les sous-pages de la page lue (sur une phase, les onglets mènent à ses sœurs et à la page mère).
+ */
+function parseSubpages($: cheerio.CheerioAPI, page: string): string[] {
+  const out: string[] = [];
+  $(".tabs-static a[href]").each((_, a) => {
+    const target = parseHref($(a).attr("href"))?.page;
+    if (target && target.startsWith(`${page}/`) && !out.includes(target)) out.push(target);
+  });
+  return out;
 }
 
 /** Liquipedia double souvent un bracket d'une liste des mêmes matchs : on garde le bracket. */

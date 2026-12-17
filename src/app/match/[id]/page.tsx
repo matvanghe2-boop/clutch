@@ -18,7 +18,7 @@ import { Versus } from "@/components/versus";
 import { cn, Empty, GameTag, LiveBadge, Logo, Num, ResultBadge, SectionTitle, StreamLinks } from "@/components/ui";
 import { predict } from "@/app/actions";
 import { isAdmin } from "@/lib/admin";
-import { competitionHref, findMatch, type Form, formOf, headToHead, historyOf, matchHref, type MatchStatus, opponentKey, ordinal, predictionResult, rankOf, statusOf, teamPath, undatedId } from "@/lib/derive";
+import { competitionHref, findMatch, type Form, formOf, headToHead, historyOf, matchHref, type MatchStatus, opponentKey, ordinal, predictionResult, rankOf, resolvePredictions, statusOf, teamPath, undatedId } from "@/lib/derive";
 import { lineupSince, playedSince } from "@/lib/eras";
 import { clock, dayLabel, shortDate } from "@/lib/format";
 import { loadSnapshot } from "@/lib/load-snapshot";
@@ -64,7 +64,7 @@ export default async function MatchPage({ params, searchParams }: { params: Para
   const prono = (await searchParams).prono;
   const [predictions, admin, revealed] = await Promise.all([loadPredictions(), isAdmin(), revealedIds()]);
   // Le même match peut avoir été pronostiqué sous un autre identifiant (page de la compétition, horaire changé).
-  const prediction = findPick(predictions, { wiki: m.wiki, teamId: o.team.id, opponent: { name: o.them?.name ?? "", page: o.them?.page }, timestamp: m.timestamp }, [id, m.id, undatedId(m)]);
+  const prediction = findPick(resolvePredictions(snap, predictions), { wiki: m.wiki, teamId: o.team.id, opponent: { name: o.them?.name ?? "", page: o.them?.page }, timestamp: m.timestamp }, [id, m.id, undatedId(m)]);
   const now = Date.now() / 1000;
   const st = statusOf(m, now);
   const note = st === "upcoming" ? (await matchNotes()).get(m.id) : undefined;

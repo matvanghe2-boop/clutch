@@ -76,10 +76,16 @@ export type PickProbe = Pick<Prediction, "wiki" | "teamId" | "opponent" | "times
  * rangent pas les équipes dans le même ordre ; horaire publié ou déplacé entre-temps) : sans ce
  * rapprochement, on pouvait le pronostiquer deux fois et il comptait double dans le bilan.
  */
+/** L'adversaire n'était pas encore connu quand le pronostic a été donné (« À déterminer », « TBD »). */
+export function unknownOpponent(o: Prediction["opponent"]): boolean {
+  const them = plain(o.page ?? o.name);
+  return !them || them === "a determiner" || them === "tbd" || them === "tba";
+}
+
 export function samePick(a: PickProbe, b: PickProbe): boolean {
   if (a.wiki !== b.wiki || a.teamId !== b.teamId) return false;
-  const them = plain(a.opponent.page ?? a.opponent.name);
-  if (!them || them === "a determiner" || them !== plain(b.opponent.page ?? b.opponent.name)) return false;
+  // Deux adversaires inconnus ne disent rien du match : c'est le site qui le retrouve (resolvePrediction).
+  if (unknownOpponent(a.opponent) || plain(a.opponent.page ?? a.opponent.name) !== plain(b.opponent.page ?? b.opponent.name)) return false;
   return a.timestamp !== undefined && b.timestamp !== undefined && Math.abs(a.timestamp - b.timestamp) < 3 * 3600;
 }
 

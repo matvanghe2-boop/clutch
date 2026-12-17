@@ -1,7 +1,7 @@
 import { DEFAULT_TEAMS, type FollowedTeam, OTHER_TITLES, toFollowed } from "@/config/follow";
 import { dayKey } from "./format";
 import { tournamentMatches } from "./tournament";
-import type { Prediction } from "./predictions";
+import { dedupePredictions, type Prediction, type Predictions, unknownOpponent } from "./predictions";
 import type { GameId, Match, RankingRow, RecentMatch, Snapshot, StandingRow, TeamRef, Tournament, TournamentRef } from "./types";
 
 export function norm(s?: string): string {
@@ -151,10 +151,28 @@ function enrich(snap: Snapshot, m: Match): Match {
   };
 }
 
+/**
+ * Le même match vu par deux sources, l'une avec l'adversaire, l'autre encore « à déterminer » : même
+ * équipe à moins de 45 minutes. Le match de la page « Matches » ou d'une compétition pas encore relue
+ * n'apparaît pas une seconde fois.
+ */
+function overlaps(a: Match, b: Match): boolean {
+  if (a.wiki !== b.wiki || a.timestamp === undefined || b.timestamp === undefined) return false;
+  return Math.abs(a.timestamp - b.timestamp) < 45 * 60 && !(a.opponents.every(Boolean) && b.opponents.every(Boolean));
+}
+
+const knownSides = (m: Match) => m.opponents.filter(Boolean).length;
+
 export function upcomingFeed(snap: Snapshot, game?: GameId): Oriented[] {
   const teams = teamsOf(snap);
   const out: Oriented[] = [];
   const seen = new Set<string>();
+  /** Ajoute un match ; s'il est déjà là sous une autre forme, garde celle qui connaît le plus d'adversaires. */
+  const place = (o: Oriented) => {
+    const i = out.findIndex((x) => sameMatch(x.match, o.match) || (x.team.id === o.team.id && overlaps(x.match, o.match)));
+    if (i < 0) out.push(o);
+    else if (knownSides(o.match) > knownSides(out[i].match)) out[i] = o;
+  };
   for (const team of teams) {
     if (game && team.game !== game) continue;
     for (const m of snap.teams[team.id]?.upcoming ?? []) {
@@ -175,9 +193,20 @@ export function upcomingFeed(snap: Snapshot, game?: GameId): Oriented[] {
       if (!team || m.finished || seen.has(m.id)) continue;
       // Sans date, on ne garde que les affiches connues (pas « M8 contre le vainqueur de… »).
       if (m.timestamp === undefined && !m.opponents.every(Boolean)) continue;
-      if (out.some((o) => sameMatch(o.match, m))) continue;
       seen.add(m.id);
-      out.push(orient(m, team));
+      place(orient(m, team));
+    }
+  }
+  // La page « Matches » du wiki : les semaines suivantes, et les matchs à adversaire encore inconnu que la
+  // page d'équipe ne liste pas. La compétition, si on la connaît, en donne l'heure et le score à jour.
+  for (const team of teams) {
+    if (game && team.game !== game) continue;
+    for (const m of snap.tickers?.[team.game]?.matches ?? []) {
+      if (m.finished || seen.has(m.id) || !m.opponents.some((o) => isTeam(o, team))) continue;
+      const e = enrich(snap, m);
+      if (e.finished) continue;
+      seen.add(m.id);
+      place(orient(e, team));
     }
   }
   return out.sort((a, b) => (a.match.timestamp ?? Infinity) - (b.match.timestamp ?? Infinity));
@@ -355,6 +384,8 @@ export function trackedTournaments(snap: Snapshot, now: number, game?: GameId): 
     const team = teamIn(teams, t);
     if (!team) continue;
     const all = tournamentMatches(t);
+    // Page mère d'un Major sans match à elle : ce sont ses phases (« …/Stage 3 ») qui ont leur carte.
+    if (!all.length && t.subpages?.some((p) => snap.tournaments[`${t.wiki}:${p}`]?.participating)) continue;
     const ours = all.filter((m) => m.opponents.some((o) => isTeam(o, team))).map((m) => orient(m, team));
     const fromTeamPage = upcomingFeed(snap, t.wiki).filter((o) => o.team.id === team.id && o.match.tournament?.page === t.page);
 
@@ -448,6 +479,12 @@ function locateMatch(snap: Snapshot, test: (m: Match) => boolean): { o: Oriented
       if (team) return { o: orient(m, team), tournament: t };
     }
   }
+  for (const team of teams)
+    for (const m of snap.tickers?.[team.game]?.matches ?? [])
+      if (m.opponents.some((o) => isTeam(o, team)) && test(m)) {
+        const e = enrich(snap, m);
+        return { o: orient(e, team), tournament: findTournament(snap, e.wiki, e.tournament?.page) };
+      }
   return undefined;
 }
 
@@ -506,12 +543,13 @@ export function formOf(results: { result: Outcome }[], n = 10): Form {
  * l'équipe (même adversaire, à deux jours près : un match reporté reste le
  * même). Rien tant que le match n'est pas joué.
  */
-export function predictionResult(snap: Snapshot, id: string, p: Prediction): { us: number; them: number } | undefined {
+export function predictionResult(snap: Snapshot, id: string, given: Prediction): { us: number; them: number } | undefined {
   const toScore = (a: string | null | undefined, b: string | null | undefined) => {
     const us = Number(a);
     const them = Number(b);
     return a && b && Number.isFinite(us) && Number.isFinite(them) ? { us, them } : undefined;
   };
+  const p = resolvePrediction(snap, given);
   const found = findMatch(snap, id);
   if (found?.o.match.finished) return toScore(found.o.usScore, found.o.themScore);
   const team = teamById(snap, p.teamId);
@@ -520,6 +558,67 @@ export function predictionResult(snap: Snapshot, id: string, p: Prediction): { u
     .filter((r) => sameTeam(r.opponent, { name: p.opponent.name, page: p.opponent.page }) && Math.abs(r.timestamp - p.timestamp!) < 2 * 86400)
     .sort((a, b) => Math.abs(a.timestamp - p.timestamp!) - Math.abs(b.timestamp - p.timestamp!))[0];
   return near ? toScore(near.usScore, near.themScore) : undefined;
+}
+
+/** Les matchs d'une équipe dont l'adversaire est connu, à venir ou joués : de quoi situer un pronostic. */
+function knownMeetings(snap: Snapshot, team: FollowedTeam): { ts: number; them: TeamRef }[] {
+  const out: { ts: number; them: TeamRef }[] = [];
+  for (const o of upcomingFeed(snap, team.game))
+    if (o.team.id === team.id && o.them && o.match.timestamp !== undefined) out.push({ ts: o.match.timestamp, them: o.them });
+  for (const r of historyOf(snap, team)) if (r.opponent) out.push({ ts: r.timestamp, them: r.opponent });
+  return out;
+}
+
+/** Au-delà, le match le plus proche n'est plus celui qu'on pronostiquait. */
+const PICK_DRIFT_S = 3 * 3600;
+
+function resolveWith(p: Prediction, meetings: { ts: number; them: TeamRef }[]): Prediction {
+  const at = p.timestamp;
+  if (at === undefined) return p;
+  const best = meetings
+    .filter((c) => Math.abs(c.ts - at) <= PICK_DRIFT_S)
+    .sort((a, b) => Math.abs(a.ts - at) - Math.abs(b.ts - at))[0];
+  return best ? { ...p, opponent: { name: best.them.name, page: best.them.page }, timestamp: best.ts } : p;
+}
+
+/**
+ * Un pronostic donné contre « à déterminer » : l'identifiant de son match change quand l'adversaire
+ * est connu (`…~tbd` → `…~twisted-minds`), et rien ne le reliait plus au match, ni au résultat. Une fois
+ * l'adversaire connu, c'est le match de l'équipe le plus proche de l'heure annoncée (3 h au plus).
+ */
+export function resolvePrediction(snap: Snapshot, p: Prediction): Prediction {
+  if (!unknownOpponent(p.opponent)) return p;
+  const team = teamById(snap, p.teamId);
+  return team ? resolveWith(p, knownMeetings(snap, team)) : p;
+}
+
+/** Tous les pronostics, adversaires « à déterminer » retrouvés, un seul par match (le dernier donné). */
+export function resolvePredictions(snap: Snapshot, all: Predictions): Predictions {
+  const meetings = new Map<string, { ts: number; them: TeamRef }[]>();
+  const resolved = Object.entries(all).map(([id, p]): [string, Prediction] => {
+    if (!unknownOpponent(p.opponent)) return [id, p];
+    const team = teamById(snap, p.teamId);
+    if (!team) return [id, p];
+    if (!meetings.has(team.id)) meetings.set(team.id, knownMeetings(snap, team));
+    return [id, resolveWith(p, meetings.get(team.id)!)];
+  });
+  return dedupePredictions(Object.fromEntries(resolved));
+}
+
+/** Le match d'un pronostic dont l'identifiant n'existe plus : même équipe, même adversaire, à 3 h près. */
+export function findPickMatch(snap: Snapshot, p: Prediction): { o: Oriented; tournament?: Tournament } | undefined {
+  const team = teamById(snap, p.teamId);
+  if (!team || p.timestamp === undefined || unknownOpponent(p.opponent)) return undefined;
+  const them = { name: p.opponent.name, page: p.opponent.page };
+  return locateMatch(
+    snap,
+    (m) =>
+      m.wiki === p.wiki &&
+      m.timestamp !== undefined &&
+      Math.abs(m.timestamp - p.timestamp!) < PICK_DRIFT_S &&
+      m.opponents.some((o) => isTeam(o, team)) &&
+      m.opponents.some((o) => sameTeam(o, them)),
+  );
 }
 
 /** La place d'une équipe dans le classement de saison de son jeu, s'il y en a un. */

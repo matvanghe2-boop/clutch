@@ -27,13 +27,23 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   **Aucune page n'attend jamais Liquipedia pour s'afficher.**
 - `src/lib/stats.ts`, `eras.ts` (stats par effectif, défaut = effectif actuel), `schedule.ts`, `bracket.ts`,
   `push/` (Web Push), `motion/` (animations), `team-colors.ts`, `brand-mark.ts` (logo).
-- Pages : accueil, `/match/[id]`, `/ce-soir`, `/calendrier` (+ flux `/calendrier.ics`), `/pronostics`, Réglages.
+- Sources lues par le moteur : pages d'équipe, de compétition **et leurs sous-pages de phases**, listes du wiki,
+  `Liquipedia:Matches` (« ticker », `liquipedia/ticker.ts`), `Portal:Transfers` (`liquipedia/transfers.ts`), et hors
+  Liquipedia les flux RSS (`lib/news.ts`, tâche `free` : ne compte pas dans les pages de la passe).
+- Pages : accueil, `/match/[id]`, `/ce-soir`, `/calendrier` (+ flux `/calendrier.ics`), `/pronostics` (plateau
+  `components/PronoBoard.tsx`), `/news` (`lib/mercato.ts`), Réglages.
 - Tests Vitest sur captures gzip dans `tests/fixtures`, lancés par la CI.
 
 ## Décisions et ce qui a été écarté exprès
 - **Règles Liquipedia, sous peine de bannissement d'IP** : API MediaWiki seulement (`action=parse`), **1 page / 30 s**
   (ne pas réduire l'écart de 31 s), User-Agent avec contact, **jamais de scraping HTML**.
 - **Jamais de commit de données.** LPDB **refusée** par l'utilisateur : ne plus la proposer.
+- Sources (2026-12-17) : **Liquipedia élargi, pas de PandaScore** (choix de l'utilisateur). News = transferts Liquipedia
+  + RSS publics HLTV, Dexerto RL, Dexerto CoD (titre, date, lien ; UA générique « Clutch/0.1 (lecteur RSS) »).
+  Écartés à l'essai : Dotesports (403), Dexerto CS (404).
+- Calendrier : **pas de bande de plus de 45 jours** (saisons CDL : Regular Season, Season 8, Challengers), demande de
+  l'utilisateur ; une phase incluse dans sa compétition mère ne fait pas de seconde bande. Les matchs restent.
+- Pronos : design **« plateau télé »** choisi par l'utilisateur (remplace le tas de cartes).
 - Horaires : **seule la page de la compétition donne l'heure à temps** ; relecture toutes les 10 min quand une équipe
   attend un horaire (ne pas rallonger). L'id d'un match change quand l'heure arrive (`findMatch` suit).
 - Le **VS se joue à chaque clic** sur une feuille de match, quel que soit l'état du match (demande explicite).
@@ -50,14 +60,19 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   `public/` (à recopier après une évolution dans Orbit).
 
 ## État actuel
-- En production depuis le 2026-11-04. Dernier travail le 2026-11-12 (Web Push, pronostics sans heure).
+- En production depuis le 2026-11-04 ; dernier déploiement le 2026-11-12 (Web Push, pronostics sans heure).
+- 2026-12-17, **fait en local, non commité, non déployé** (relu et accepté, 208 tests) : sous-pages de phases et page
+  « Liquipedia:Matches » lues, pronos contre « à déterminer » rattachés, calendrier sans bandes de saison, onglet
+  **/news** (mercato `Portal:Transfers` + actus RSS), pronos en « plateau télé » (`PronoBoard`, `PickDeck` supprimé).
 
 ## Tâche en cours
-
-Aucune. Avant de modifier du code, écrire ici l'objectif, des lignes « Fini quand : … » vérifiables et, au fil du travail, les impasses (pistes essayées qui ont échoué).
+Aucune.
 
 ## Prochaines étapes / idées en attente
-- Aucune demande en cours.
+- Commit et push (déploiement) des changements du 2026-12-17, sur accord de l'utilisateur. Après déploiement :
+  vérifier en production /news (mercato et actus remplis après quelques passes) et le plateau des pronos.
+- Le flux Dexerto CoD n'a que de vieux articles esport (55 à 83 jours le 2026-12-17) : une meilleure source CDL
+  serait à chercher si l'utilisateur le demande.
 
 ## Pièges connus
 - **CDN de Blob** : ignore les paramètres d'URL et sert l'ancienne version 1–2 min ; vérifier une écriture avec `head()`.
@@ -66,6 +81,14 @@ Aucune. Avant de modifier du code, écrire ici l'objectif, des lignes « Fini qu
 - Images Liquipedia : avec un Referer étranger, bandeau « hotlinking is not allowed ». Toute nouvelle image :
   `referrerPolicy` avant `src` ; le SW redemande sans Referer.
 - Pronostics : un match a deux identifiants (ordre des équipes inversé) → `samePick` / `dedupePredictions`.
+  Un prono posé contre « à déterminer » (`…~tbd`) ne vaut que rattaché : `resolvePredictions` lui donne le match connu
+  le plus proche (< 3 h) ; passer par elle avant tout `findPick` / jugement.
+- **Un Major range ses matchs sur des sous-pages** (`…/Stage 3`) : la page mère n'en a aucun et la page d'équipe ne
+  montre que les matchs à l'heure connue (Stage 3 de la PGL Singapour ratée le 2026-12). Ne pas retirer la lecture
+  des sous-pages ni de `Liquipedia:Matches`.
+- Transferts : une case sans équipe peut porter un statut en italique (« Retired ») ; « None » = sans équipe.
+- Contrôle local de la vue déverrouillée sans lire `.env` : entrée temporaire du launch.json avec un
+  `CLUTCH_ADMIN_PIN` jetable (port 3241), à retirer après. En local, pronos et données vont dans `data/`.
 - **Tester en cliquant**, pas seulement en ouvrant l'URL (pages vides après clic déjà arrivées). Chrome sans fenêtre via CDP.
   Le volet Browser masqué ne rend aucune image : ni animation ni IntersectionObserver n'y prouvent rien.
 - **Ne pas lancer `next build` pendant que le dev tourne** (il écrase `.next`). Ne pas tronquer la sortie d'une simulation

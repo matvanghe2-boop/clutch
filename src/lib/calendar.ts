@@ -177,6 +177,9 @@ export function calendarData(snap: Snapshot, now: number, scope: Scope, game?: G
   const keep = (c: CalCompetition) => {
     if ((game && c.game !== game) || isHidden(c.game, c.page)) return;
     if (scope === "mes" && c.relevance === "other") return;
+    // Une page de saison (CDL Season 8, sa Regular Season, Challengers) couvre des mois : sa bande barrait
+    // tout le calendrier. Ses vraies compétitions (Minors, Majors) ont leur propre bande.
+    if (daysBetween(c.start, c.end) > SEASON_DAYS) return;
     if (competitions.some((x) => x.game === c.game && x.page === c.page)) return;
     competitions.push(c);
   };
@@ -243,11 +246,21 @@ export function calendarData(snap: Snapshot, now: number, scope: Scope, game?: G
     }
   }
 
+  // Une phase lue à part (« …/Stage 3 », « …/Playoffs ») tient dans les dates de sa compétition : une seule bande.
+  const bands = competitions.filter(
+    (c) => !competitions.some((p) => p !== c && p.game === c.game && c.page.startsWith(`${p.page}/`) && p.start <= c.start && c.end <= p.end),
+  );
+
   const rank: Record<Relevance, number> = { confirmed: 0, watched: 1, other: 2 };
   matches.sort((a, b) => a.timestamp - b.timestamp);
-  competitions.sort((a, b) => a.start.localeCompare(b.start) || rank[a.relevance] - rank[b.relevance]);
-  return { matches, competitions, unscheduled };
+  bands.sort((a, b) => a.start.localeCompare(b.start) || rank[a.relevance] - rank[b.relevance]);
+  return { matches, competitions: bands, unscheduled };
 }
+
+/** Au-delà, ce n'est plus une compétition mais une saison entière. */
+const SEASON_DAYS = 45;
+
+const daysBetween = (a: string, b: string) => (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000;
 
 /** AAAA-MM-JJ → AAAA-MM-JJ décalé de n jours, sans fuseau. */
 export function addDays(day: string, n: number): string {

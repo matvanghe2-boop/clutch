@@ -159,3 +159,21 @@ describe("horaires du bracket (Monster Launch, 2e jour)", () => {
     expect(match?.round).toBe("Upper Bracket Quarterfinals");
   });
 });
+
+describe("PGL Major Singapore 2026 (page mère, capture du 17 décembre)", () => {
+  const t = parseTournamentPage(fixture("tournament-cs-pgl-singapore.html"), "counterstrike", "PGL/2026/Singapore");
+
+  it("donne ses phases, des sous-pages où vivent les matchs (Stage 3 : ceux de Vitality)", () => {
+    expect(t.subpages).toEqual([
+      "PGL/2026/Singapore/Stage 1",
+      "PGL/2026/Singapore/Stage 2",
+      "PGL/2026/Singapore/Stage 3",
+      "PGL/2026/Singapore/Playoffs",
+    ]);
+  });
+
+  it("garde ses dates et ses participants", () => {
+    expect([t.startDate, t.endDate]).toEqual(["2026-11-24", "2026-12-13"]);
+    expect(t.participants.map((p) => p.page)).toContain("Team Vitality");
+  });
+});
