@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { VAPID_PUBLIC_KEY } from "@/config/push";
 
-type Prefs = { before: boolean; score: boolean; result: boolean; schedule: boolean };
+type Prefs = { before: boolean; score: boolean; result: boolean; schedule: boolean; team: boolean };
 type State = "checking" | "locked" | "install-first" | "unsupported" | "no-sw" | "denied" | "off" | "on";
 
 const CHOICES: { key: keyof Prefs; label: string; detail: string }[] = [
@@ -11,6 +11,7 @@ const CHOICES: { key: keyof Prefs; label: string; detail: string }[] = [
   { key: "score", label: "Chaque manche", detail: "pendant le direct" },
   { key: "result", label: "Le résultat", detail: "victoire ou défaite, à la fin" },
   { key: "schedule", label: "Heure changée", detail: "quand Liquipedia déplace un match" },
+  { key: "team", label: "Vie de l'équipe", detail: "effectif, inscription, qualification, élimination" },
 ];
 
 /** La clé publique au format qu'attend le navigateur. */
@@ -43,7 +44,7 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
  */
 export function PushSetting({ admin }: { admin: boolean }) {
   const [state, setState] = useState<State>("checking");
-  const [prefs, setPrefs] = useState<Prefs>({ before: true, score: true, result: true, schedule: true });
+  const [prefs, setPrefs] = useState<Prefs>({ before: true, score: true, result: true, schedule: true, team: true });
   const [sub, setSub] = useState<PushSubscription | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok?: boolean } | null>(null);
@@ -130,12 +131,22 @@ export function PushSetting({ admin }: { admin: boolean }) {
   };
 
   const note: Partial<Record<State, string>> = {
-    checking: "Vérification…",
     locked: "Déverrouille d'abord les réglages avec ton code (plus haut) : les notifications sont réservées à ton appareil.",
     "install-first": "Sur iPhone, les notifications passent par l'appli installée : dans Safari, Partager → « Sur l'écran d'accueil », puis ouvre Clutch depuis son icône et reviens ici (iOS 16.4 ou plus).",
     unsupported: "Ce navigateur ne reçoit pas les notifications web.",
     "no-sw": "Le site n'est pas encore prêt à recevoir des notifications : recharge la page, puis réessaie (seulement sur le site en ligne).",
     denied: "Les notifications sont bloquées pour Clutch. Autorise-les dans les réglages du téléphone (ou du navigateur), puis recharge la page.",
+  };
+
+  const title: Record<State, string> = {
+    checking: "Vérification…",
+    locked: "Verrouillées",
+    "install-first": "Appli à installer",
+    unsupported: "Indisponibles ici",
+    "no-sw": "Pas encore prêtes",
+    denied: "Bloquées",
+    off: "Désactivées sur cet appareil",
+    on: "Activées sur cet appareil",
   };
 
   return (
@@ -148,8 +159,8 @@ export function PushSetting({ admin }: { admin: boolean }) {
           </svg>
         </span>
         <div className="min-w-0 flex-1">
-          <b className="display block text-xl">{state === "on" ? "Activées sur cet appareil" : "Notifications"}</b>
-          <span className="block text-sm text-dim">{note[state] ?? "Rappels, manches, résultats et heures changées, même appli fermée."}</span>
+          <b className="display block text-xl">{title[state]}</b>
+          <span className="block text-sm text-dim">{note[state] ?? "Pour les équipes cochées dans « Mon suivi », même appli fermée."}</span>
         </div>
         {state === "off" && (
           <button type="button" className="push-cta" onClick={enable} disabled={busy}>

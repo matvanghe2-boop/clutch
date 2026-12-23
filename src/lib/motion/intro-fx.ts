@@ -3,7 +3,8 @@
  * même structure (intro.ts) ; chaque jeu y met sa signature, avec des motifs à nous :
  *   Rocket League   des traînées de boost, puis une explosion en rayons ;
  *   Counter-Strike  un radar et un signal qui s'accélère, puis un flash aveuglant ;
- *   Call of Duty    un viseur qui se verrouille, puis une marque d'impact et un écran qui saute.
+ *   Call of Duty    un viseur qui se verrouille, puis une marque d'impact et un écran qui saute ;
+ *   Valorant        des éclats taillés qui convergent, puis un hexagone qui s'ouvre.
  */
 
 export interface IntroFx {
@@ -159,9 +160,51 @@ function reticle(stage: HTMLElement, cy: number): IntroFx {
   };
 }
 
+function shards(stage: HTMLElement, W: number): IntroFx {
+  const count = W < 640 ? 10 : 18;
+  for (let i = 0; i < count; i++) {
+    const s = el("ifx-shard", stage);
+    const size = 3 + Math.random() * 7;
+    s.style.width = `${size}vmin`;
+    s.style.height = `${size * (0.7 + Math.random() * 0.8)}vmin`;
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const from = 48 + Math.random() * 30;
+    const at = (d: number, turn: number) => `translate(-50%, -50%) translate(${Math.cos(angle) * d}vmax, ${Math.sin(angle) * d}vmax) rotate(${turn}deg)`;
+    const spin = (Math.random() - 0.5) * 260;
+    s.animate([{ transform: at(from, 0), opacity: 0 }, { opacity: 0.9, offset: 0.35 }, { transform: at(9, spin), opacity: 0 }], {
+      duration: 620 + Math.random() * 520,
+      delay: Math.random() * 480,
+      iterations: Infinity,
+      easing: "cubic-bezier(0.5, 0, 0.9, 0.6)",
+    });
+  }
+  return {
+    flash: { peak: 0.7, ms: 240 },
+    sparks: 1.1,
+    impact(x, y) {
+      stage.querySelectorAll<HTMLElement>(".ifx-shard").forEach((s) => s.remove());
+      for (let i = 0; i < 2; i++) {
+        const hex = el("ifx-hex", stage);
+        hex.style.left = `${x}px`;
+        hex.style.top = `${y}px`;
+        hex
+          .animate(
+            [
+              { transform: "translate(-50%, -50%) scale(0.08) rotate(-30deg)", opacity: 1 },
+              { transform: "translate(-50%, -50%) scale(1.25) rotate(18deg)", opacity: 0 },
+            ],
+            { duration: 640, delay: i * 120, easing: OUT, fill: "both" },
+          )
+          .finished.then(gone(hex), gone(hex));
+      }
+    },
+  };
+}
+
 export function introFx(game: string | null | undefined, stage: HTMLElement, W: number, cy: number): IntroFx {
   if (game === "rocketleague") return boost(stage, W);
   if (game === "counterstrike") return radar(stage);
   if (game === "callofduty") return reticle(stage, cy);
+  if (game === "valorant") return shards(stage, W);
   return { flash: { peak: 0.8, ms: 260 }, sparks: 1, impact: () => undefined };
 }

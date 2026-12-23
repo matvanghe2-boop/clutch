@@ -13,6 +13,8 @@
   --color-rl: #4c8dff;
   --color-cs: #f4a62a;
   --color-cod: #9be15d;
+  /* Valorant : violet, et non le rouge du jeu, déjà pris par le direct et les défaites. */
+  --color-val: #b78bff;
 
   --color-win: #3ddc97;
   --color-loss: #ff6b6b;
@@ -74,6 +76,9 @@ orbit-splash:not(:defined) {
 }
 [data-game="callofduty"] {
   --accent: var(--color-cod);
+}
+[data-game="valorant"] {
+  --accent: var(--color-val);
 }
 
 .scrollbar-thin {
@@ -137,6 +142,10 @@ body:has(.page-enter > [data-game="counterstrike"]) .ambient {
 body:has(.page-enter > [data-game="callofduty"]) .ambient {
   --glow-a: var(--color-cod);
   --glow-b: var(--color-cod);
+}
+body:has(.page-enter > [data-game="valorant"]) .ambient {
+  --glow-a: var(--color-val);
+  --glow-b: var(--color-val);
 }
 
 @layer components {

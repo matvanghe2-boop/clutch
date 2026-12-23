@@ -2,19 +2,21 @@ import { GAMES } from "@/config/follow";
 import { addDays, calendarData } from "@/lib/calendar";
 import { competitionHref } from "@/lib/derive";
 import { dayKey } from "@/lib/format";
+import { only, parseIds } from "@/lib/follow-view";
 import { loadSnapshot } from "@/lib/load-snapshot";
 import type { GameId } from "@/lib/types";
 
 /**
  * Abonnement agenda (iCalendar) : les matchs de mes équipes et les
  * compétitions où elles jouent. Google Agenda, Apple Calendrier et Outlook
- * relisent l'adresse d'eux-mêmes, toutes les quelques heures.
+ * relisent l'adresse d'eux-mêmes, toutes les quelques heures. Une appli d'agenda n'a pas le cookie de
+ * « Mon suivi » : `?equipes=id.id` porte la sélection dans l'adresse.
  */
 export const dynamic = "force-dynamic";
 
 /** Durée d'une manche, pour estimer la fin d'un match : l'agenda en a besoin. */
-const MINUTES_PER_GAME: Record<GameId, number> = { rocketleague: 10, counterstrike: 55, callofduty: 15 };
-const DEFAULT_BEST_OF: Record<GameId, number> = { rocketleague: 5, counterstrike: 3, callofduty: 5 };
+const MINUTES_PER_GAME: Record<GameId, number> = { rocketleague: 10, counterstrike: 55, callofduty: 15, valorant: 50 };
+const DEFAULT_BEST_OF: Record<GameId, number> = { rocketleague: 5, counterstrike: 3, callofduty: 5, valorant: 3 };
 /** On garde deux semaines de résultats : utile pour retrouver un match tout juste joué. */
 const KEEP_PAST_S = 14 * 86400;
 const WATCH_AHEAD_DAYS = 120;
@@ -43,9 +45,11 @@ function fold(line: string): string {
 }
 
 export async function GET(request: Request) {
-  const snap = await loadSnapshot();
+  const { origin, searchParams } = new URL(request.url);
+  const all = await loadSnapshot();
+  const on = parseIds(searchParams.get("equipes"));
+  const snap = on.length ? only(all, on) : all;
   const now = Date.now() / 1000;
-  const origin = new URL(request.url).origin;
   const { matches, competitions } = calendarData(snap, now, "mes");
 
   const lines = [

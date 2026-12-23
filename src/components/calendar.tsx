@@ -71,9 +71,11 @@ function Band({ c, day, weekStart, index }: { c: CalCompetition; day: string; we
 }
 
 function Chip({ m }: { m: CalMatch }) {
-  const them = m.teams[1];
+  const [us, them] = m.teams;
   return (
-    <li data-game={m.game} className="flex min-w-0 items-center gap-1 text-[11px] leading-4">
+    <li data-game={m.game} className="flex min-w-0 items-center gap-1 text-[11px] leading-4" title={m.ours ? `${us?.name ?? "?"} contre ${them?.name ?? "à déterminer"} · ${GAMES[m.game].label}` : undefined}>
+      <span className="h-3 w-[3px] shrink-0 rounded-full bg-[var(--accent)]" />
+      {m.ours && <Logo team={us} size={13} />}
       {m.status === "done" && m.result ? (
         <span className={cn("shrink-0 font-display font-bold", m.result === "win" ? "text-win" : m.result === "loss" ? "text-loss" : "text-dim")}>
           {m.result === "win" ? "V" : m.result === "loss" ? "D" : "N"} {m.scores[0]}-{m.scores[1]}
@@ -87,7 +89,6 @@ function Chip({ m }: { m: CalMatch }) {
       ) : (
         <span className="shrink-0 font-display tabular-nums text-dim">{clock(m.timestamp)}</span>
       )}
-      <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
       <span className="truncate">{them?.short ?? them?.name ?? "?"}</span>
     </li>
   );

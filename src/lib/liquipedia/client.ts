@@ -176,6 +176,54 @@ export async function pageExists(wiki: GameId, title: string, onWait?: (ms: numb
   return page && !page.missing ? page.title : undefined;
 }
 
+type TitleMove = { from: string; to: string };
+interface TitlesAnswer {
+  query?: {
+    normalized?: TitleMove[];
+    redirects?: TitleMove[];
+    pages?: { title: string; missing?: boolean; invalid?: boolean; index?: number; categories?: { title: string }[] }[];
+  };
+}
+
+/** Relie chaque titre demandé à la page qui lui répond (orthographe normalisée, redirections suivies). */
+export function resolvedTitles(titles: string[], json: unknown): Map<string, string> {
+  const q = (json as TitlesAnswer).query;
+  const exists = new Set((q?.pages ?? []).filter((p) => !p.missing && !p.invalid).map((p) => p.title));
+  const moves = new Map([...(q?.normalized ?? []), ...(q?.redirects ?? [])].map((m) => [m.from, m.to]));
+  const out = new Map<string, string>();
+  for (const title of titles) {
+    let page = title;
+    // Un titre peut être normalisé, puis redirigé, puis redirigé encore : quatre pas suffisent, et bornent une boucle.
+    for (let i = 0; i < 4 && moves.has(page); i++) page = moves.get(page)!;
+    if (exists.has(page)) out.set(title, page);
+  }
+  return out;
+}
+
+/** Les titres exacts de plusieurs pages, en une requête légère. Une page absente manque à la réponse. */
+export async function resolvePages(wiki: GameId, titles: string[], onWait?: (ms: number) => void): Promise<Map<string, string>> {
+  if (!titles.length) return new Map();
+  return resolvedTitles(titles, await apiQuery(wiki, { titles: titles.join("|"), redirects: "1" }, onWait));
+}
+
+/** Les équipes parmi les pages trouvées : pas une sous-page (« …/Results »), ni un joueur ou un tournoi. */
+export function teamsFound(json: unknown): string[] {
+  return ((json as TitlesAnswer).query?.pages ?? [])
+    .filter((p) => !p.missing && !p.title.includes("/") && p.categories?.length)
+    .sort((a, b) => (a.index ?? 99) - (b.index ?? 99))
+    .map((p) => p.title);
+}
+
+/** Les équipes d'un jeu dont le nom (ou une redirection) commence par ce texte : une requête légère. */
+export async function findTeams(wiki: GameId, text: string, onWait?: (ms: number) => void): Promise<string[]> {
+  const json = await apiQuery(
+    wiki,
+    { generator: "prefixsearch", gpssearch: text, gpslimit: "30", redirects: "1", prop: "categories", clcategories: "Category:Teams", cllimit: "max" },
+    onWait,
+  );
+  return teamsFound(json).slice(0, 12);
+}
+
 export interface ParsedPage {
   title: string;
   html: string;

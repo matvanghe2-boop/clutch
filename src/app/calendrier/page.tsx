@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { GAME_IDS, GAMES } from "@/config/follow";
+import { FollowBar } from "@/components/FollowBar";
 import { AgendaMatch, competitionLink, MonthGrid, RELEVANCE_LABEL, WeekView } from "@/components/calendar";
 import { type LanPin, LanMap } from "@/components/LanMap";
 import { Pills } from "@/components/Pills";
 import { placeOf } from "@/config/places";
-import { competitionHref } from "@/lib/derive";
+import { competitionHref, teamsOf } from "@/lib/derive";
 import { cn, Empty, GameTag, Logo, SectionTitle } from "@/components/ui";
 import { addDays, calendarData, type CalCompetition, type CalMatch, monthGrid, type Scope, shiftMonth } from "@/lib/calendar";
 import { dayKey, dayLabel, infoDate } from "@/lib/format";
 import { hideCompetition } from "@/app/actions";
 import { readHidden } from "@/lib/hidden";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { formatIds, selected } from "@/lib/follow-view";
+import { loadView, readOff, registeredTeams } from "@/lib/load-view";
 import type { GameId } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Calendrier" };
@@ -76,7 +78,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
     return `/calendrier${s ? `?${s}` : ""}`;
   };
 
-  const snap = await loadSnapshot();
+  const snap = await loadView();
   const hidden = await readHidden();
   const { matches, competitions, unscheduled } = calendarData(snap, now, scope, game, hidden);
   const days = monthGrid(month);
@@ -110,7 +112,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "clutch-ochre.vercel.app";
-  const icsUrl = `${host}/calendrier.ics`;
+  // Une appli d'agenda n'a pas le cookie de cet appareil : l'adresse porte la sélection, si elle est partielle.
+  const teams = teamsOf(snap);
+  const [off, registered] = await Promise.all([readOff(), registeredTeams()]);
+  const chosen = selected(registered, off);
+  const icsUrl = `${host}/calendrier.ics${chosen.length < registered.length ? `?equipes=${formatIds(chosen.map((t) => t.id))}` : ""}`;
+  const games = GAME_IDS.filter((g) => teams.some((t) => t.game === g));
 
   return (
     <div className="space-y-6">
@@ -150,9 +157,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         )}
       </header>
 
+      <FollowBar />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Pills skew label="Filtrer par jeu">
-          {[undefined, ...GAME_IDS].map((g) => (
+          {[undefined, ...games].map((g) => (
             <Link key={g ?? "all"} href={href({ jeu: g ?? null })} data-game={g} data-on={game === g ? "" : undefined} className="pill pill-game">
               {g ? GAMES[g].short : "Tout"}
             </Link>
@@ -270,7 +279,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
           <section>
             <SectionTitle>Dans mon agenda</SectionTitle>
             <div className="space-y-3 panel p-4 text-sm text-dim">
-              <p>Les matchs de mes équipes, mis à jour tout seuls dans l&apos;agenda du téléphone.</p>
+              <p>
+                Les matchs {chosen.length < registered.length ? `${chosen.length > 1 ? `des ${chosen.length} équipes cochées` : "de l'équipe cochée"} dans Mon suivi` : "de mes équipes"}, mis à jour
+                tout seuls dans l&apos;agenda du téléphone.
+              </p>
               <a
                 href={`webcal://${icsUrl}`}
                 className="block rounded-lg bg-ink px-3 py-2 text-center font-medium text-bg transition-opacity hover:opacity-90"

@@ -3,7 +3,7 @@ import { GAMES } from "@/config/follow";
 import { cache } from "react";
 import { competitionHref, type HeadToHead, matchHref, type Oriented, type PastMatch, statusOf, type Tracked, upcomingFeed } from "@/lib/derive";
 import { clock, dayLabel, infoDate, relative, shortDate, shortDay } from "@/lib/format";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { competitionMorph, matchMorph } from "@/lib/morph-attrs";
 import { type MatchNote, notesFor } from "@/lib/schedule";
 import { matchStreams } from "@/lib/streams";
@@ -51,7 +51,7 @@ export function H2HLine({ h2h, compact }: { h2h: HeadToHead; compact?: boolean }
 
 /** Ce que signalent les lignes de match (heure changée, autre match en même temps) : calculé une fois par page. */
 export const matchNotes = cache(async () => {
-  const snap = await loadSnapshot();
+  const snap = await loadView();
   return notesFor(snap, upcomingFeed(snap));
 });
 
@@ -227,7 +227,19 @@ export async function MatchRow({ o, now, h2h, back }: { o: Oriented; now: number
   );
 }
 
-export function ResultRow({ r, now, showGame }: { r: PastMatch; now: number; showGame?: boolean }) {
+/** `ours` : le logo de mon équipe, quand la liste en mêle plusieurs. */
+export function ResultRow({ r, now, ours }: { r: PastMatch; now: number; ours?: { logo?: string } }) {
+  const name = ours ? "min-w-0 truncate" : "min-w-0 shrink-0 basis-auto truncate";
+  const width = ours ? undefined : { maxWidth: "65%" };
+  // Avec mon équipe sur la ligne, un téléphone n'a plus la place du nom entier.
+  const them = ours && r.opponent?.short ? (
+    <>
+      <span className="sm:hidden">{r.opponent.short}</span>
+      <span className="hidden sm:inline">{r.opponent.name}</span>
+    </>
+  ) : (
+    (r.opponent?.name ?? "?")
+  );
   return (
     <div
       data-game={r.team.game}
@@ -242,16 +254,22 @@ export function ResultRow({ r, now, showGame }: { r: PastMatch; now: number; sho
       <span className="text-xs text-faint">{shortDate(r.timestamp, now)}</span>
       <ResultBadge result={r.result} />
       <div className="flex min-w-0 items-center gap-2">
-        {showGame && <span className="size-1.5 shrink-0 rounded-full bg-[var(--accent)]" title={GAMES[r.team.game].label} />}
+        {ours && (
+          <span className="flex shrink-0 items-center gap-1.5" title={`${r.team.page} · ${GAMES[r.team.game].label}`}>
+            <GameTag game={r.team.game} />
+            <Logo team={{ name: r.team.page, logo: ours.logo }} size={20} />
+            <span className="sr-only">{r.team.page}</span>
+          </span>
+        )}
         <span className="shrink-0 text-xs text-faint">vs</span>
         <Logo team={r.opponent} size={20} />
         {r.matchId ? (
-          <Link href={`/match/${encodeURIComponent(r.matchId)}`} className="min-w-0 shrink-0 basis-auto truncate hover:text-white" style={{ maxWidth: "65%" }}>
-            {r.opponent?.name ?? "?"}
+          <Link href={`/match/${encodeURIComponent(r.matchId)}`} className={cn(name, "hover:text-white")} style={width}>
+            {them}
           </Link>
         ) : (
-          <span className="min-w-0 shrink-0 basis-auto truncate" style={{ maxWidth: "65%" }}>
-            {r.opponent?.name ?? "?"}
+          <span className={name} style={width}>
+            {them}
           </span>
         )}
         <span className="hidden min-w-0 flex-1 truncate text-xs text-faint sm:inline">· {r.tournament.name}</span>

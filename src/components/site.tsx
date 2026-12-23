@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { after } from "next/server";
-import { GAMES } from "@/config/follow";
+import { GAME_IDS, GAMES } from "@/config/follow";
 import { liveSoon, matchHref, recentFeed, statusOf, teamsOf, upcomingFeed } from "@/lib/derive";
 import { clock, dayKey, relative, shortDate } from "@/lib/format";
 import { isAdmin } from "@/lib/admin";
 import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { awaitingPick, PICK_SOON_S } from "@/lib/picks";
 import { loadPredictions } from "@/lib/prediction-store";
 import { markSvg } from "@/lib/brand-mark";
@@ -16,6 +17,7 @@ import { LiveSignal } from "./LiveSignal";
 import { ScoreToast } from "./ScoreToast";
 import { NavIndicator, NavLink } from "./Motion";
 import { InstallButton } from "./Pwa";
+import { TeamsMenu } from "./TeamsMenu";
 import { Logo } from "./ui";
 
 /**
@@ -93,15 +95,21 @@ function Ticker({ snap, now }: { snap: Awaited<ReturnType<typeof loadSnapshot>>;
 
 /** Dans le menu, le nom court : la page de l'équipe garde le nom complet. */
 const NAV_LABELS: Record<string, string> = { "Paris Gentle Mates": "Paris", "Team Vitality": "Vitality" };
+/** Au-delà, le menu n'en montre que deux et range la liste entière dans un panneau. */
+const NAV_TEAMS = 3;
 
 export async function SiteHeader() {
-  const snap = await loadSnapshot();
+  // Le menu et les fils montrent les équipes cochées sur cet appareil ; la synchro, elle, lit toutes les équipes.
+  const [snap, full] = await Promise.all([loadView(), loadSnapshot()]);
   const now = Date.now() / 1000;
   const live = liveSoon(snap, now);
+  const teams = teamsOf(snap);
+  const many = teams.length > NAV_TEAMS;
+  const inNav = many ? teams.slice(0, NAV_TEAMS - 1) : teams;
   // Les pronostics à faire d'ici demain : seul le navigateur déverrouillé peut pronostiquer.
   const toPick = (await isAdmin()) ? awaitingPick(snap, await loadPredictions(), now, PICK_SOON_S).length : 0;
   // Après l'envoi de la page : synchro de secours ou mode « match en cours », si besoin.
-  after(() => autoRefresh(snap).catch((e) => console.error("[clutch] passe de secours :", e)));
+  after(() => autoRefresh(full).catch((e) => console.error("[clutch] passe de secours :", e)));
   return (
     <>
     {/*
@@ -111,7 +119,7 @@ export async function SiteHeader() {
     */}
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
     <header className="sticky top-[env(safe-area-inset-top)] z-20 border-b border-line/70 bg-bg/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <div className="site-bar mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6" data-many={many ? "" : undefined}>
         <Link href="/" className="group flex items-center gap-2">
           <Mark className="size-7" />
           <span className="brand-text display text-2xl tracking-[0.1em]">CLUTCH</span>
@@ -151,7 +159,7 @@ export async function SiteHeader() {
             <span className="hidden lg:inline">News</span>
           </NavLink>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />
-          {teamsOf(snap).map((t) => {
+          {inNav.map((t) => {
             const data = snap.teams[t.id];
             return (
               <NavLink key={t.id} href={`/equipe/${t.id}`} game={t.game} style={accentOf({ name: t.page, page: t.page, logo: data?.logo })} morph={teamMorph({ name: t.page, page: t.page, logo: data?.logo })} title={`${t.page} · ${GAMES[t.game].label}`}>
@@ -165,6 +173,30 @@ export async function SiteHeader() {
           })}
           <NavIndicator />
         </nav>
+        {many && (
+          <TeamsMenu count={teams.length} shown={inNav.map((t) => t.id)}>
+            {GAME_IDS.filter((g) => teams.some((t) => t.game === g)).map((g) => (
+              <section key={g} data-game={g}>
+                <h2 className="follow-game-name">{GAMES[g].label}</h2>
+                <ul>
+                  {teams
+                    .filter((t) => t.game === g)
+                    .map((t) => (
+                      <li key={t.id}>
+                        <Link href={`/equipe/${t.id}`}>
+                          <Logo team={{ name: t.page, logo: snap.teams[t.id]?.logo }} size={22} />
+                          <span className="truncate">{t.page}</span>
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ))}
+            <Link href="/reglages#suivi" className="teams-choose">
+              Choisir les équipes à suivre
+            </Link>
+          </TeamsMenu>
+        )}
         <Freshness checkedAt={snap.checkedAt ?? snap.updatedAt} />
         <InstallButton />
         <Link href="/reglages" className="shrink-0 rounded-lg p-1.5 text-faint transition-colors hover:bg-panel-2 hover:text-ink" title="Réglages">

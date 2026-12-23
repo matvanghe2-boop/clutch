@@ -14,6 +14,8 @@ modifiables depuis la page **Réglages** du site :
 | Counter-Strike 2 | Team Vitality |
 | Call of Duty League | Paris Gentle Mates |
 
+**Valorant** se suit aussi : ses équipes s'ajoutent depuis les Réglages, comme celles des trois autres jeux.
+
 ## Lancer
 
 ```bash
@@ -69,7 +71,7 @@ Elle choisit à chaque tour la page la plus urgente :
 
 | Page | Rechargée |
 |---|---|
-| équipe | toutes les 30 min ; de 3 h avant à 5 h après un de ses matchs, à chaque passe de la synchro régulière (5 min) |
+| équipe | toutes les heures ; toutes les 30 min avec un match à moins de 24 h ; de 3 h avant à 5 h après un de ses matchs, à chaque passe de la synchro régulière (5 min) |
 | compétition avec un match en cours ou imminent | à chaque passe de la synchro régulière (5 min) |
 | compétition où mon équipe attend son horaire, joue d'ici 24 h ou vient de jouer | toutes les 10 min |
 | compétition en cours | toutes les 3 h |
@@ -258,7 +260,7 @@ Une compétition prend l'un de trois niveaux :
 
 Les règles `watch` (réglables pour chaque équipe dans les Réglages) : tout le circuit RLCS sauf
 les étapes des autres régions pour Gentle Mates, le S-Tier pour Vitality,
-toute la CDL pour Paris Gentle Mates. Une compétition surveillée dont la liste
+toute la CDL pour Paris Gentle Mates ; en Valorant, le VCT entier ou la seule région de l'équipe. Une compétition surveillée dont la liste
 de participants est close sans l'équipe repasse dans le reste du circuit. Le
 wiki Call of Duty mêle plusieurs jeux : `OTHER_TITLES` écarte Call of Duty
 Mobile et Warzone.
@@ -271,7 +273,10 @@ sa compétition.
 **Abonnement agenda** : `/calendrier.ics` publie les matchs de mes équipes et
 leurs compétitions au format iCalendar. Le bouton « S'abonner » de la page
 l'ajoute à l'agenda du téléphone, qui le relit tout seul ; dans Google Agenda,
-« Autres agendas » → « À partir de l'URL ».
+« Autres agendas » → « À partir de l'URL ». Quand des équipes sont décochées dans
+[Mon suivi](#mon-suivi), l'adresse donnée porte la sélection (`?equipes=id.id`) : une
+appli d'agenda n'a pas le cookie du navigateur. Changer de sélection demande donc de se
+réabonner.
 
 ## Page de match
 
@@ -516,7 +521,14 @@ déverrouillé avec le code). Sur iPhone, seulement depuis l'appli installée su
 ou plus) ; sur Android, depuis Chrome ou l'appli installée.
 
 - **Ce qui part** (`src/lib/push/events.ts`) : un rappel un quart d'heure avant un match à heure connue,
-  chaque manche du direct, le résultat, une heure changée par Liquipedia. Chacun se coupe dans Réglages.
+  chaque manche du direct, le résultat, une heure changée par Liquipedia, et la **vie de l'équipe** : effectif
+  qui change, inscription à une compétition, qualification, élimination (`src/lib/team-news.ts`). Chacun se
+  coupe dans Réglages.
+- **Pour quelles équipes** : celles cochées dans [Mon suivi](#mon-suivi) sur cet appareil. Décocher une équipe
+  met l'abonnement à jour sans redemander le code (`PATCH /api/push`, qui exige l'adresse complète de
+  l'abonnement).
+- **Ce qui ne part pas** : l'effectif lu pour la première fois et les compétitions déjà jouées à l'arrivée
+  d'une équipe sont notés sans rien envoyer.
 - **Quand** : après chaque passe de la synchro régulière (`scheduledPass`, toutes les 5 minutes). Un journal
   (`push-sent`) empêche les doublons ; à sa toute première lecture, il note l'existant sans rien envoyer.
 - **Où** : abonnements (`push`) et journal dans la base seulement, jamais dans la copie publique de Blob ;
@@ -546,13 +558,43 @@ Après une évolution dans le dépôt Orbit, recopier `orbit-header.js` et
 
 ## Réglages
 
-La page **Réglages** (icône d'engrenage, `/reglages`) ajoute ou retire une
-équipe (huit au plus : chaque page coûte 31 s de synchro) et choisit pour
-chacune les compétitions à surveiller. La liste est enregistrée dans Blob
-(`config.json`, à côté de l'instantané) ; en local, dans `data/config.json`.
-Les matchs d'une nouvelle équipe arrivent à la synchro suivante.
+La page **Réglages** (icône d'engrenage, `/reglages`) sépare ce qui vaut pour
+l'appareil (Mon suivi, groupes, notifications, effets) de ce qui vaut pour tout
+le site (la liste des équipes).
 
-Ces réglages valent pour tous les visiteurs : les modifier demande un **code**,
+### Mon suivi
+
+Chaque appareil coche, parmi les équipes enregistrées, celles qu'il suit, **sans
+code**. Une équipe décochée disparaît partout sur cet appareil : accueil, Ce soir,
+calendrier, menu, pronos à faire, news, notifications. Elle reste enregistrée, et
+son lien direct s'ouvre toujours. Il reste toujours au moins une équipe cochée.
+
+Le cookie `clutch_suivi` ne retient que les équipes **décochées** : une équipe
+ajoutée plus tard est donc suivie d'office. Un **groupe** (six au plus, cookie
+`clutch_groupes`) garde une sélection sous un nom ; il se rappelle d'un clic, ici
+ou en haut de l'accueil, de Ce soir et du calendrier. Au-delà de trois équipes,
+le menu en montre deux et range toute la liste dans un panneau. Le filtre est posé
+une fois pour toutes les pages par
+`loadView` ([`src/lib/load-view.ts`](src/lib/load-view.ts)).
+
+### Ajouter des équipes
+
+Un onglet par jeu propose les équipes connues : celles du catalogue
+([`src/config/catalogue.json`](src/config/catalogue.json)) et celles croisées dans
+les compétitions suivies, sans celles déjà enregistrées. On en coche plusieurs, de
+jeux différents, et une seule validation les ajoute. Une équipe absente se cherche
+sur Liquipedia ou se saisit par le titre de sa page. Les compétitions à surveiller
+se règlent toutes seules selon la région de l'équipe, ou à la main.
+
+**Seize équipes au plus** : chaque page coûte 31 s de synchro. Avec leurs chaînes
+françaises et leurs compétitions, elles se règlent ensuite une par une. La liste est
+enregistrée dans la base (`config.json` en secours dans Blob) ; en local, dans
+`data/config.json`. Les matchs d'une nouvelle équipe arrivent à la synchro suivante.
+
+`npx tsx scripts/catalogue.ts` refait le catalogue quand un circuit change
+d'équipes (requêtes légères, une toutes les 2 s, synchro arrêtée).
+
+La liste vaut pour tous les visiteurs : la modifier demande un **code**,
 défini dans la variable `CLUTCH_ADMIN_PIN` (Vercel → projet `clutch` →
 Settings → Environment Variables, puis redéployer). On le saisit une fois ;
 un cookie garde le navigateur déverrouillé 30 jours. Choisir un code long :
@@ -568,7 +610,7 @@ npm test
 ```
 
 Les parseurs sont testés sur de vraies pages Liquipedia, capturées et
-compressées dans [`tests/fixtures`](tests/fixtures) : pages d'équipe des trois
+compressées dans [`tests/fixtures`](tests/fixtures) : pages d'équipe des quatre
 jeux, historique complet, compétitions (championnat, format suisse, double
 élimination), listes par niveau. La CI GitHub les lance à chaque push, avec le
 lint et la vérification des types. Si Liquipedia change sa mise en page, une

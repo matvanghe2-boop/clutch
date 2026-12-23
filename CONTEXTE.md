@@ -7,7 +7,8 @@
 Tableau de bord esport perso : **mes équipes sur une seule page** — prochains matchs avec horaires et streams,
 résultats, face-à-face, classements, brackets. Données de **Liquipedia**, design propre, seules les compétitions
 où jouent les équipes suivies. Équipes choisies : **Gentle Mates** (Rocket League), **Team Vitality** (CS2),
-**Paris Gentle Mates** (CDL). Elles se gèrent dans la page Réglages (`DEFAULT_TEAMS` n'est que le repli).
+**Paris Gentle Mates** (CDL). Elles se gèrent dans la page Réglages (`DEFAULT_TEAMS` n'est que le repli), 16 au plus,
+sur quatre jeux (Valorant depuis le 2026-12-23) ; chaque appareil coche celles qu'il suit (« Mon suivi »).
 L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des stats en plus, et un design très dynamique.
 
 ## Stack et déploiement
@@ -30,6 +31,11 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Sources lues par le moteur : pages d'équipe, de compétition **et leurs sous-pages de phases**, listes du wiki,
   `Liquipedia:Matches` (« ticker », `liquipedia/ticker.ts`), `Portal:Transfers` (`liquipedia/transfers.ts`), et hors
   Liquipedia les flux RSS (`lib/news.ts`, tâche `free` : ne compte pas dans les pages de la passe).
+- **Mon suivi** : cookie `clutch_suivi` (équipes **décochées**) + `clutch_groupes`, lus par `lib/load-view.ts`. Une page qui
+  montre les équipes prend `loadView`, pas `loadSnapshot` ; la synchro, l'ajout et les liens directs gardent tout. Le tri se
+  fait sur la liste **enregistrée**, pas sur celle de l'instantané, qui a jusqu'à une synchro de retard.
+- Ajout d'équipes : `lib/catalogue.ts` (suggestions = `config/catalogue.json` + équipes croisées dans l'instantané),
+  `lib/team-list.ts` (plafond, doublons). Alertes d'équipe : `lib/team-news.ts`, tirées de l'instantané par le moteur.
 - Pages : accueil, `/match/[id]`, `/ce-soir`, `/calendrier` (+ flux `/calendrier.ics`), `/pronostics` (plateau
   `components/PronoBoard.tsx`), `/news` (`lib/mercato.ts`), Réglages.
 - Tests Vitest sur captures gzip dans `tests/fixtures`, lancés par la CI.
@@ -51,26 +57,43 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   ni de proxy. Ne pas les rendre publiques sans redemander.
 - Notifications Web Push : demandées le 2026-11-12, livrées et reçues sur son Android. **Discord reste écarté.**
 - **Écartés définitivement, ne pas reproposer** : alertes Discord, pages joueurs, stats individuelles (n'existent pas sur
-  Liquipedia pour ces jeux), autres jeux, recherche et comparateur, probabilité de victoire, textes par IA, comptes et ligue
+  Liquipedia pour ces jeux), autres jeux que Valorant (levé pour lui seul le 2026-12-23 : ni LoL ni R6), recherche et comparateur, probabilité de victoire, textes par IA, comptes et ligue
   de pronostics entre amis, Clutch TV, notifications sans spoiler / image de partage / page d'état de synchro,
   simulateur de bracket, vibrations, son, toute la thématique téléphone (barre d'onglets en bas, écran de lancement iPhone,
   glisser entre équipes, hors-ligne lisible, écran allumé), « direct plus réactif », VOD, rappels ICS, domaine perso.
+- **Mon suivi (2026-12-23)** : par appareil et **sans code** ; une équipe décochée disparaît de **tout**, notifications
+  comprises, mais reste enregistrée. Le cookie garde les décochées, pour qu'une équipe ajoutée soit suivie d'office.
+  `PATCH /api/push` met l'abonnement à jour sans code : il exige l'adresse complète de l'abonnement.
+- **Plafond de 16 équipes** (était 8) : tenable parce qu'une équipe sans match dans les 24 h n'est relue que toutes les
+  heures. L'aller plus loin mangerait le budget de 1 page / 31 s.
+- Valorant : actus par le flux RSS de VLR.gg. Violet `#b78bff` : choix de Claude.
+- Proposés et **non retenus** le 2026-12-23 : notifications sur mesure (délai, heures calmes, résumé), bouton « Suivre »
+  et compétition épinglée.
 - Rose et violet pour Gentle Mates : choix de Claude (déduit du logo de Paris), à changer si l'utilisateur le dit.
 - Réseau Orbit : carte Jeux, thème **esport** ; Clutch sert ses copies de `orbit-header.js` / `orbit-splash.js` depuis
   `public/` (à recopier après une évolution dans Orbit).
 
 ## État actuel
-- En production depuis le 2026-11-04 ; dernier déploiement le 2026-11-12 (Web Push, pronostics sans heure).
-- 2026-12-17, **fait en local, non commité, non déployé** (relu et accepté, 208 tests) : sous-pages de phases et page
+- En production depuis le 2026-11-04. **Déployé le 2026-12-23** : Valorant, ajout groupé d'équipes, 16 équipes, Mon suivi,
+  groupes, alertes d'équipe. Essayé en local en cliquant, avec 16 équipes simulées. Les notifications réelles n'ont pas
+  été essayées.
+- **Déployé le 2026-12-17 (commit b040d9d)** : sous-pages de phases et page
   « Liquipedia:Matches » lues, pronos contre « à déterminer » rattachés, calendrier sans bandes de saison, onglet
   **/news** (mercato `Portal:Transfers` + actus RSS), pronos en « plateau télé » (`PronoBoard`, `PickDeck` supprimé).
+- Vérifié en production par clics le jour même : calendrier CDL de janvier sans bande de saison ; /pronostics, plus
+  aucun prono contre « à déterminer » (GM–Twisted Minds une seule ligne, 4–1 exact ; le 3–0 jugé sur GM–PWR) ;
+  /news remplie ~3 min après le déploiement (38 actus, mercato des trois jeux).
 
 ## Tâche en cours
 Aucune.
 
 ## Prochaines étapes / idées en attente
-- Commit et push (déploiement) des changements du 2026-12-17, sur accord de l'utilisateur. Après déploiement :
-  vérifier en production /news (mercato et actus remplis après quelques passes) et le plateau des pronos.
+- **À vérifier par l'utilisateur** (mise en ligne du 2026-12-23) : sur son Android, seules les équipes cochées notifient ;
+  l'allure lui plaît.
+- Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
+- Repérés sans les faire : gris `--color-faint` peu contrasté sur tout le site ; vider un jeu à moitié coché demande deux clics.
+- Le plateau des pronos ne se voit en production que sur le navigateur déverrouillé, avec un match dans les 7 jours
+  (rien pendant la trêve de décembre) : à regarder à la reprise de janvier.
 - Le flux Dexerto CoD n'a que de vieux articles esport (55 à 83 jours le 2026-12-17) : une meilleure source CDL
   serait à chercher si l'utilisateur le demande.
 

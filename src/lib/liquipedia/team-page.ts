@@ -143,7 +143,9 @@ export function parseTeamPage(html: string, team: FollowedTeam): ParsedTeamPage 
     );
   });
 
-  logo ??= logoFrom($(".infobox-image").first());
+  // L'infobox donne le logo pour fond clair, puis celui pour fond sombre : le second, quand il existe.
+  const images = $(".infobox-image");
+  logo ??= logoFrom(images.filter(".darkmode").first()) ?? logoFrom(images.first());
 
   return {
     logo,

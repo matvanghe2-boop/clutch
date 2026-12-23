@@ -9,7 +9,7 @@
  * appels est tenu par le client ; ici on décide seulement quoi relire et quand.
  */
 import { GAME_IDS, IGNORE_TOURNAMENTS, SEASON_PREFIXES, TIER_LISTS, type TeamConfig, toFollowed } from "../../config/follow";
-import { isTeam, opponentKey, upcomingOpponents, watchingTeam } from "../derive";
+import { isTeam, opponentKey, upcomingFeed, upcomingOpponents, watchingTeam } from "../derive";
 import { LiquipediaError, leadSections, listPages, pageExists, parsePage, queryWikitext } from "../liquipedia/client";
 import { parseListing } from "../liquipedia/listing";
 import { parsePortal } from "../liquipedia/portal";
@@ -20,6 +20,7 @@ import { parseTournamentPage } from "../liquipedia/tournament-page";
 import { parseTransfers } from "../liquipedia/transfers";
 import { readNews } from "../news";
 import { recordMoves, scheduleOf } from "../schedule";
+import { recordTeamNews, rostersOf } from "../team-news";
 import { fetchPhotos, photoKey, stalePhotos, wantedPhotos } from "./photos";
 import { tournamentKey } from "../snapshot";
 import { hasDatabase } from "../store";
@@ -55,6 +56,8 @@ function ttls(profile: Profile) {
   const frequent = profile === "visit" || profile === "cron";
   return {
     team: profile === "local" ? 30 * MIN : 28 * MIN,
+    /** Sans match à moins d'une journée : sa page ne bouge guère, et le temps va aux équipes qui jouent. */
+    teamQuiet: HOUR,
     /** Page d'équipe quand elle joue dans les trois heures (ou joue) : on suit le score. */
     teamLive: frequent ? 4 * MIN : 12 * MIN,
     live: frequent ? 4 * MIN : profile === "ci" ? 12 * MIN : 10 * MIN,
@@ -86,7 +89,13 @@ function ttls(profile: Profile) {
 const RECENT_WINDOW_S = 21 * 24 * 3600;
 /** Une compétition surveillée est lue en détail dans les 45 jours qui précèdent son début. */
 const WATCH_HORIZON_DAYS = 45;
+/**
+ * Les listes du wiki ne complètent les compétitions de mes équipes que jusqu'à ce total. Celles où mes
+ * équipes jouent, et leurs phases, sont toujours lues : un plafond commun faisait disparaître des matchs.
+ */
 const MAX_TOURNAMENTS = 36;
+/** Même quand mes équipes remplissent ce total, les grandes compétitions qui approchent gardent des places. */
+const MIN_LISTED = 14;
 /** Une compétition plus longue est une saison (CDL) : ses phases sont déjà des compétitions à part. */
 const EVENT_MAX_DAYS = 45;
 /** Taille maximale de l'historique gardé par équipe. */
@@ -152,17 +161,52 @@ function playingSoon(snap: Snapshot, team: FollowedTeam): boolean {
 }
 
 /**
+ * Le rythme de relecture d'une page d'équipe : « live » quand elle joue (ou presque), « soon » avec un
+ * match à moins d'une journée, passé ou à venir, « quiet » sinon. Seize équipes tiennent ainsi dans
+ * le rythme de Liquipedia, sans ralentir celles qui jouent.
+ */
+export type Pace = "live" | "soon" | "quiet";
+
+export function teamPaces(snap: Snapshot, teams: FollowedTeam[], now = nowS()): Map<string, Pace> {
+  const near = new Set(
+    upcomingFeed(snap)
+      .filter((o) => o.match.timestamp !== undefined && Math.abs(o.match.timestamp - now) < 86400)
+      // Un match entre deux de mes équipes compte pour les deux.
+      .flatMap((o) => teams.filter((team) => team.id === o.team.id || (team.game === o.match.wiki && isTeam(o.them, team))).map((team) => team.id)),
+  );
+  return new Map(
+    teams.map((team) => {
+      const justPlayed = (snap.teams[team.id]?.recent ?? []).some((r) => Math.abs(now - r.timestamp) < 86400);
+      return [team.id, playingSoon(snap, team) ? "live" : near.has(team.id) || justPlayed ? "soon" : "quiet"];
+    }),
+  );
+}
+
+/** Délai avant de relire la page d'une équipe. */
+export function teamTtl(profile: Profile, pace: Pace): number {
+  const t = ttls(profile);
+  return pace === "live" ? t.teamLive : pace === "soon" ? t.team : t.teamQuiet;
+}
+
+/**
  * Compétitions à lire : celles où jouent les équipes suivies (matchs à venir,
  * puis résultats récents), celles à venir ou en cours de la liste de chaque
  * jeu, et les grandes compétitions surveillées qui approchent.
  */
 export function discover(snap: Snapshot, teams: FollowedTeam[]): Map<string, Discovered> {
   const out = new Map<string, Discovered>();
-  const add = (wiki: GameId, origin: Discovered["origin"], page?: string, name?: string, parent?: string) => {
-    if (!page || out.size >= MAX_TOURNAMENTS) return;
+  let listed = 0;
+  /** `always` : une compétition où joue une de mes équipes, ou une de ses phases ; elle ne compte pas dans le plafond des listes. */
+  const add = (wiki: GameId, origin: Discovered["origin"], page?: string, name?: string, parent?: string, always = false) => {
+    if (!page) return;
     if (IGNORE_TOURNAMENTS.some((r) => r.test(page) || (name !== undefined && r.test(name)))) return;
     const key = tournamentKey(wiki, page);
-    if (!out.has(key)) out.set(key, { wiki, page, origin, ...(parent ? { parent } : {}) });
+    if (out.has(key)) return;
+    if (origin === "portal" && !always) {
+      if (out.size >= MAX_TOURNAMENTS && listed >= MIN_LISTED) return;
+      listed++;
+    }
+    out.set(key, { wiki, page, origin, ...(parent ? { parent } : {}) });
   };
   for (const team of teams)
     for (const m of snap.teams[team.id]?.upcoming ?? []) add(team.game, "team", m.tournament?.page, m.tournament?.name);
@@ -173,25 +217,35 @@ export function discover(snap: Snapshot, teams: FollowedTeam[]): Map<string, Dis
   for (const team of teams)
     for (const r of snap.teams[team.id]?.recent ?? [])
       if (nowS() - r.timestamp < RECENT_WINDOW_S) add(team.game, "team", r.tournament.page, r.tournament.name);
-  const games = new Set(teams.map((t) => t.game));
-  for (const wiki of GAME_IDS)
-    if (games.has(wiki))
-      for (const e of snap.portals?.[wiki]?.entries ?? []) if (e.status !== "completed") add(wiki, "portal", e.page, e.name);
+  // Déjà lue, et une de mes équipes y est inscrite : elle reste, même sans match à l'heure connue et même si les
+  // listes sont pleines. Ses phases viennent plus bas, rattachées à elle.
+  const yesterday = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+  const open = (t: Tournament) => {
+    const last = t.endDate ?? t.startDate;
+    return last ? last >= yesterday : tournamentMatches(t).some((m) => !m.finished);
+  };
+  const phases = new Set(Object.values(snap.tournaments).flatMap((t) => (t.subpages ?? []).map((p) => tournamentKey(t.wiki, p))));
+  for (const t of Object.values(snap.tournaments))
+    if (!phases.has(t.key) && open(t) && involvesFollowed(t, "portal", teams)) add(t.wiki, "portal", t.page, t.name, undefined, true);
+  // D'abord ce que mes équipes disputent d'habitude, puis le reste du circuit s'il reste des places.
   const horizon = new Date(Date.now() + WATCH_HORIZON_DAYS * DAY).toISOString().slice(0, 10);
   for (const listing of Object.values(snap.listings ?? {}))
     for (const e of listing.entries)
       if (e.status !== "completed" && (e.startDate ?? "9999") <= horizon && watchingTeam(teams, e.wiki, e.page, e.tier))
         add(e.wiki, "portal", e.page, e.name);
+  const games = new Set(teams.map((t) => t.game));
+  for (const wiki of GAME_IDS)
+    if (games.has(wiki))
+      for (const e of snap.portals?.[wiki]?.entries ?? []) if (e.status !== "completed") add(wiki, "portal", e.page, e.name);
   // Les phases d'une compétition en cours ou à venir que dispute (ou devrait disputer) une équipe suivie :
   // un Major range ses matchs sur ses sous-pages (« …/Stage 3 »), sa page mère n'en a aucun. Sans elles,
   // un match sans heure exacte n'apparaissait nulle part (la page d'équipe ne liste que les matchs à l'heure connue).
-  const yesterday = new Date(Date.now() - DAY).toISOString().slice(0, 10);
   for (const [key, ref] of [...out]) {
     const t = snap.tournaments[key];
     if (!t?.subpages?.length || (t.endDate ?? t.startDate ?? "9999") < yesterday) continue;
     if (t.startDate && t.endDate && (Date.parse(t.endDate) - Date.parse(t.startDate)) / DAY > EVENT_MAX_DAYS) continue;
     if (t.participating === false && !watchingTeam(teams, t.wiki, t.page, t.info["Liquipedia Tier"])) continue;
-    for (const page of t.subpages) add(ref.wiki, "portal", page, undefined, key);
+    for (const page of t.subpages) add(ref.wiki, "portal", page, undefined, key, t.participating !== false);
   }
   return out;
 }
@@ -335,13 +389,14 @@ function plan(snap: Snapshot, teams: FollowedTeam[], opts: PassOptions, done: Se
     if (!f) return false;
     return ageOf(f.at) < (/missingtitle|invalidtitle|doesn.t exist|Pas encore/.test(f.message) ? t.missing : t.failure);
   };
-  const live = new Set(teams.filter((team) => playingSoon(snap, team)).map((team) => team.id));
+  const paces = teamPaces(snap, teams);
+  const live = new Set(teams.filter((team) => paces.get(team.id) === "live").map((team) => team.id));
 
   for (const team of teams) {
     const key = `team:${team.id}`;
     const current = snap.teams[team.id];
     const age = ageOf(current?.fetchedAt);
-    const ttl = live.has(team.id) ? t.teamLive : t.team;
+    const ttl = teamTtl(opts.profile, paces.get(team.id) ?? "soon");
     if (opts.onlyLive && !live.has(team.id)) continue;
     if (!due(key, age, ttl) || failedRecently(key)) continue;
     tasks.push({
@@ -719,9 +774,11 @@ export async function runPass(snap: Snapshot, opts: PassOptions): Promise<PassRe
     if (!task.free) pages++;
     // L'horaire avant la lecture : s'il bouge, le site le signalera (« heure changée »).
     const schedule = scheduleOf(snap);
+    const rosters = rostersOf(snap);
     try {
       const summary = await task.run(snap);
       recordMoves(snap, schedule);
+      recordTeamNews(snap, rosters);
       delete snap.failures[task.key];
       log(`  ✓ ${summary}`);
     } catch (e) {

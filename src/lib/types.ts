@@ -1,7 +1,7 @@
 import type { TeamConfig } from "../config/follow";
 
-/** Les trois wikis Liquipedia suivis. Le nom est celui du sous-domaine de l'API. */
-export type GameId = "rocketleague" | "counterstrike" | "callofduty";
+/** Les wikis Liquipedia suivis. Le nom est celui du sous-domaine de l'API. */
+export type GameId = "rocketleague" | "counterstrike" | "callofduty" | "valorant";
 
 export interface TeamRef {
   /** Nom complet tel qu'affiché par Liquipedia. */
@@ -276,6 +276,10 @@ export interface Snapshot {
   transfers?: Partial<Record<GameId, { rows: Transfer[]; fetchedAt: string }>>;
   /** Actus de chaque jeu, lues dans des flux RSS publics (voir src/lib/news.ts). */
   news?: Partial<Record<GameId, { items: NewsItem[]; fetchedAt: string }>>;
+  /** La vie de mes équipes (effectif, inscriptions, qualifications, éliminations) : voir src/lib/team-news.ts. */
+  teamNews?: TeamNews[];
+  /** Depuis quand chaque équipe suivie est observée : ce qu'on découvre en l'ajoutant n'est pas une nouvelle. */
+  teamNewsSince?: Record<string, string>;
   /** Échecs récents par clé de tâche, pour espacer les nouvelles tentatives. */
   failures: Record<string, { at: string; message: string }>;
 }
@@ -291,6 +295,24 @@ export interface PlayerPhoto {
   /** Détenteur des droits (organisateur). */
   owner?: string;
   fetchedAt: string;
+}
+
+/** Un fait marquant d'une équipe suivie, noté une seule fois par la synchro. */
+export interface TeamNews {
+  /** Ce qui rend le fait unique : il n'est jamais noté deux fois. */
+  key: string;
+  teamId: string;
+  kind: "roster" | "registered" | "qualified" | "eliminated";
+  /** Quand la synchro l'a vu. */
+  at: string;
+  /** Pseudos arrivés et partis (effectif). */
+  joined?: string[];
+  left?: string[];
+  tournament?: { wiki: GameId; page: string; name: string };
+  /** La phase quittée ou atteinte, ou le tour de l'élimination. */
+  stage?: string;
+  /** Vu en découvrant l'équipe, ou trop ancien : gardé pour ne pas y revenir, jamais annoncé. */
+  silent?: boolean;
 }
 
 /** Un horaire déplacé : l'heure qu'on affichait, la nouvelle (secondes), et quand on l'a vu. */

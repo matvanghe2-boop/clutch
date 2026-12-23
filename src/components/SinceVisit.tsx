@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { matchHref, type PastMatch, recentFeed, upcomingFeed } from "@/lib/derive";
 import { clock, dayLabel, shortDay } from "@/lib/format";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { expectedLength, moveOf, pairKey } from "@/lib/schedule";
 import { accentOf } from "@/lib/team-colors";
 import { VISIT_COOKIE } from "@/lib/visit";
@@ -23,7 +23,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 export async function SinceVisit({ now }: { now: number }) {
   const since = Number((await cookies()).get(VISIT_COOKIE)?.value);
   if (!Number.isFinite(since) || since <= 0 || now - since < AWAY_MIN_S) return null;
-  const snap = await loadSnapshot();
+  const snap = await loadView();
 
   // Un match fini depuis : commencé assez tard pour qu'on n'ait pas pu voir son résultat.
   const missed = recentFeed(snap)

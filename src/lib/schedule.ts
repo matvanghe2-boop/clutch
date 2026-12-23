@@ -103,7 +103,8 @@ export function notesFor(snap: Snapshot, feed: Oriented[]): Map<string, MatchNot
   const out = new Map<string, MatchNote>();
   for (const o of feed) {
     const moved = moveOf(snap, o);
-    const clash = clashes.get(o.match.id)?.map((x) => x.us.short ?? x.team.page);
+    const others = clashes.get(o.match.id)?.map((x) => x.us.short ?? x.team.page);
+    const clash = others && [...new Set(others)];
     if (moved || clash) out.set(o.match.id, { moved, clash });
   }
   return out;

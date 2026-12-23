@@ -5,8 +5,9 @@ import { Pills } from "@/components/Pills";
 import { cn, Empty, Logo, SectionTitle } from "@/components/ui";
 import { teamPath, teamsOf } from "@/lib/derive";
 import { dayLabel, relative } from "@/lib/format";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { mercato, type MercatoRow } from "@/lib/mercato";
+import { FEEDS } from "@/lib/news";
 import type { GameId, NewsItem, Snapshot, TeamRef } from "@/lib/types";
 
 export const metadata: Metadata = { title: "News" };
@@ -24,7 +25,7 @@ const liquipedia = (wiki: GameId, page: string) => `https://liquipedia.net/${wik
 
 export default async function NewsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  const snap = await loadSnapshot();
+  const snap = await loadView();
   const now = Date.now() / 1000;
   const games = GAME_IDS.filter((g) => teamsOf(snap).some((t) => t.game === g));
   const wanted = first(sp.jeu);
@@ -126,7 +127,7 @@ export default async function NewsPage({ searchParams }: { searchParams: SearchP
 }
 
 function sources(games: GameId[]): string {
-  const names = new Set(games.map((g) => (g === "counterstrike" ? "HLTV" : "Dexerto")));
+  const names = new Set(games.flatMap((g) => FEEDS[g].map((f) => f.name)));
   return [...names].join(" · ");
 }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TEAMS, toFollowed } from "@/config/follow";
 import { pruneSent, pushEvents } from "@/lib/push/events";
+import { wants } from "@/lib/push/notify";
+import { DEFAULT_PREFS } from "@/lib/push/store";
 import { emptySnapshot } from "@/lib/snapshot";
 import type { Match, RecentMatch, Snapshot } from "@/lib/types";
 
@@ -56,6 +58,29 @@ describe("notifications", () => {
     snap.moves = { [`${cod.id}:toronto koi`]: { from: NOW + 3600, to: NOW + 3 * 3600, at: new Date((NOW - 600) * 1000).toISOString() } };
     const [e] = pushEvents(snap, NOW, {});
     expect(e).toMatchObject({ kind: "schedule", payload: { title: "Heure changée : Paris Gentle Mates – Toronto KOI" } });
+  });
+
+  it("rien pour une équipe décochée sur l'appareil", () => {
+    const [e] = pushEvents(snapshot([match("Toronto KOI", NOW + 12 * 60)]), NOW, {});
+    expect(e.teamId).toBe(cod.id);
+    expect(wants({ prefs: DEFAULT_PREFS }, e, DEFAULT_TEAMS)).toBe(true);
+    expect(wants({ prefs: DEFAULT_PREFS, off: [cod.id] }, e, DEFAULT_TEAMS)).toBe(false);
+    expect(wants({ prefs: DEFAULT_PREFS, off: ["m8-rl"] }, e, DEFAULT_TEAMS)).toBe(true);
+    expect(wants({ prefs: { ...DEFAULT_PREFS, before: false } }, e, DEFAULT_TEAMS)).toBe(false);
+  });
+
+  it("un match entre deux de mes équipes prévient aussi qui ne suit que la seconde", () => {
+    const optic = { id: "optic-cdl", game: "callofduty" as const, page: "OpTic Texas" };
+    const snap = { ...snapshot([match("OpTic Texas", NOW + 12 * 60)]), followed: [...DEFAULT_TEAMS, optic] };
+    const [e] = pushEvents(snap, NOW, {});
+    expect(wants({ prefs: DEFAULT_PREFS, off: [cod.id] }, e, snap.followed)).toBe(true);
+    expect(wants({ prefs: DEFAULT_PREFS, off: [cod.id, optic.id] }, e, snap.followed)).toBe(false);
+  });
+
+  it("un appareil abonné avant l'ajout des alertes d'équipe les reçoit", () => {
+    const old = { before: true, score: true, result: true, schedule: false } as typeof DEFAULT_PREFS;
+    expect(wants({ prefs: old }, { kind: "team", teamId: cod.id }, DEFAULT_TEAMS)).toBe(true);
+    expect(wants({ prefs: old }, { kind: "schedule", teamId: cod.id }, DEFAULT_TEAMS)).toBe(false);
   });
 
   it("oublie le journal au bout de trois jours", () => {

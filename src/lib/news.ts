@@ -1,6 +1,6 @@
 /**
  * Actus de chaque jeu, lues dans des flux RSS publics (choix de l'utilisateur, 2026-12-17) : HLTV pour
- * Counter-Strike, Dexerto pour Rocket League et Call of Duty. Le site n'en montre que le titre, la date,
+ * Counter-Strike, VLR.gg pour Valorant, Dexerto pour Rocket League et Call of Duty. Le site n'en montre que le titre, la date,
  * la source et le début du chapeau, avec un lien vers l'article : rien n'est recopié au-delà.
  *
  * Lus par la synchro (comme Liquipedia), jamais au chargement d'une page. Ces sites ne sont pas soumis
@@ -21,7 +21,15 @@ export const FEEDS: Record<GameId, Feed[]> = {
   counterstrike: [{ id: "hltv", name: "HLTV", url: "https://www.hltv.org/rss/news" }],
   rocketleague: [{ id: "dexerto-rl", name: "Dexerto", url: "https://www.dexerto.com/rocket-league/feed/", esportsOnly: true }],
   callofduty: [{ id: "dexerto-cod", name: "Dexerto", url: "https://www.dexerto.com/call-of-duty/feed/", esportsOnly: true }],
+  valorant: [{ id: "vlr", name: "VLR.gg", url: "https://www.vlr.gg/rss" }],
 };
+
+/**
+ * La date d'un article. VLR.gg écrit le fuseau en toutes lettres (« CET »), que JavaScript ne lit pas :
+ * on le remplace par son décalage.
+ */
+const ZONES: Record<string, string> = { CET: "+0100", CEST: "+0200", WET: "+0000", BST: "+0100" };
+export const feedDate = (raw: string) => Date.parse(raw.trim().replace(/\b(CET|CEST|WET|BST)$/, (z) => ZONES[z]));
 
 /** Articles gardés par jeu. */
 const MAX_ITEMS = 30;
@@ -64,7 +72,7 @@ export function parseFeed(xml: string, feed: Feed): NewsItem[] {
     if (!title || !/^https?:\/\//.test(link)) return;
     const summary = plain($i.children("description").first().text());
     if (feed.esportsOnly && !ESPORTS.some((r) => r.test(`${title} ${summary}`))) return;
-    const date = Date.parse($i.children("pubDate").first().text().trim());
+    const date = feedDate($i.children("pubDate").first().text());
     out.push({
       title,
       link,

@@ -122,7 +122,7 @@ export function Arrange({ blocks, initial }: { blocks: Block[]; initial: string[
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="M7 4v16M7 4 4 7m3-3 3 3M17 20V4m0 16-3-3m3 3 3-3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          {editing ? "Terminé" : "Réorganiser"}
+          <span className="arrange-label">{editing ? "Terminé" : "Réorganiser"}</span>
         </button>
       </div>
       {order.map((id) => {

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { FollowBar } from "@/components/FollowBar";
 import { MatchRow, NextMatch, ResultRow } from "@/components/matches";
 import { StreamPlayer } from "@/components/StreamPlayer";
 import { cn, Empty, LiveBadge, Logo, SectionTitle, StreamLinks } from "@/components/ui";
 import { headToHead, matchHref, type Oriented, statusOf, upcomingFeed } from "@/lib/derive";
 import { clock, dayLabel } from "@/lib/format";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { matchMorph } from "@/lib/morph-attrs";
 import { largeLogo, teamColors } from "@/lib/team-colors";
 import { embeddable, matchStreams } from "@/lib/streams";
@@ -20,7 +21,7 @@ const fullDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numer
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
 export default async function TonightPage() {
-  const snap = await loadSnapshot();
+  const snap = await loadView();
   const now = Date.now() / 1000;
   const host = (await headers()).get("host") ?? "localhost";
   const evening = eveningOf(snap, now);
@@ -57,6 +58,8 @@ export default async function TonightPage() {
           {!nothing && <span className="text-faint"> · {summary.join(" · ")}</span>}
         </p>
       </header>
+
+      <FollowBar />
 
       {nothing && <Empty>Aucun match annoncé pour tes équipes pour le moment.</Empty>}
 
@@ -112,7 +115,7 @@ export default async function TonightPage() {
           <SectionTitle>Déjà joués ce soir</SectionTitle>
           <div className="divide-y divide-line overflow-hidden panel">
             {evening.done.map((r) => (
-              <ResultRow key={`${r.team.id}-${r.timestamp}`} r={r} now={now} showGame />
+              <ResultRow key={`${r.team.id}-${r.timestamp}`} r={r} now={now} ours={{ logo: snap.teams[r.team.id]?.logo }} />
             ))}
           </div>
         </section>

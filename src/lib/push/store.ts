@@ -16,14 +16,18 @@ export interface PushPrefs {
   result: boolean;
   /** Une heure de match changée par Liquipedia. */
   schedule: boolean;
+  /** La vie de l'équipe : effectif, inscription, qualification, élimination. */
+  team: boolean;
 }
 
-export const DEFAULT_PREFS: PushPrefs = { before: true, score: true, result: true, schedule: true };
+export const DEFAULT_PREFS: PushPrefs = { before: true, score: true, result: true, schedule: true, team: true };
 
 export interface PushSub {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   prefs: PushPrefs;
+  /** Les équipes décochées sur cet appareil (« Mon suivi ») : il ne reçoit rien d'elles. */
+  off?: string[];
   /** « iPhone », « Android »… pour s'y retrouver. */
   device?: string;
   at: string;

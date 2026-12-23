@@ -29,6 +29,7 @@ const SHORTCUTS: Record<string, string> = {
   "raccourci-rocketleague": markSvg({ rounded: true, tint: "#4c8dff", id: "rl" }),
   "raccourci-counterstrike": markSvg({ rounded: true, tint: "#f4a62a", id: "cs" }),
   "raccourci-callofduty": markSvg({ rounded: true, tint: "#9be15d", id: "cod" }),
+  "raccourci-valorant": markSvg({ rounded: true, tint: "#b78bff", id: "val" }),
 };
 
 async function png(source: string, size: number, out: string) {

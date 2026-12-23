@@ -12,6 +12,7 @@ import { awaitingPick } from "@/lib/picks";
 import { revealedIds } from "@/lib/reveal-store";
 import { largeLogo, teamColors } from "@/lib/team-colors";
 import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import { matchMorph } from "@/lib/morph-attrs";
 import { loadPredictions } from "@/lib/prediction-store";
 import { judge, possibleScores, type Verdict } from "@/lib/predictions";
@@ -34,7 +35,8 @@ const REVEAL_WINDOW_S = 4 * 86400;
 const percent = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)} %` : "—");
 
 export default async function PredictionsPage({ searchParams }: { searchParams: SearchParams }) {
-  const [snap, stored, admin, revealed] = await Promise.all([loadSnapshot(), loadPredictions(), isAdmin(), revealedIds()]);
+  // L'historique garde tous les pronos donnés ; seul le plateau « à faire » suit les équipes cochées sur cet appareil.
+  const [snap, view, stored, admin, revealed] = await Promise.all([loadSnapshot(), loadView(), loadPredictions(), isAdmin(), revealedIds()]);
   const lost = (await searchParams).prono === "introuvable";
   const now = Date.now() / 1000;
   // Les pronos donnés contre « à déterminer » prennent l'adversaire connu depuis, et un match pronostiqué
@@ -63,7 +65,7 @@ export default async function PredictionsPage({ searchParams }: { searchParams: 
   const side = (ref: TeamRef) => ({ name: ref.name, short: ref.short ?? ref.name, logo: largeLogo(ref), color: teamColors(ref)?.a });
   // Le plateau de la semaine : les matchs sans pronostic. Un match sans date connue se pronostique aussi.
   const lines: BoardLine[] = admin
-    ? awaitingPick(snap, stored, now, 7 * 86400, { undated: true }).flatMap(({ match: m, us, them }) =>
+    ? awaitingPick(view, stored, now, 7 * 86400, { undated: true }).flatMap(({ match: m, us, them }) =>
         them
           ? [
               {

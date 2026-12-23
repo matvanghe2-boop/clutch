@@ -3,15 +3,16 @@ import { GAME_IDS, GAMES } from "@/config/follow";
 import { MatchRow, NextMatch, ResultRow, TournamentCard } from "@/components/matches";
 import { Arrange, type Block } from "@/components/Arrange";
 import { FormChips } from "@/components/form";
+import { FollowBar } from "@/components/FollowBar";
 import { Pills } from "@/components/Pills";
 import { SinceVisit } from "@/components/SinceVisit";
 import { Empty, Logo, ResultBadge, SectionTitle } from "@/components/ui";
-import { formOf, type HeadToHead, headToHead, historyOf, opponentKey, type Oriented, recentFeed, statusOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
+import { formOf, type HeadToHead, headToHead, historyOf, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { ORDER_COOKIE, parseOrder } from "@/lib/home-order";
 import { cookies } from "next/headers";
 import { clock, dayKey, dayLabel } from "@/lib/format";
 import { readHidden } from "@/lib/hidden";
-import { loadSnapshot } from "@/lib/load-snapshot";
+import { loadView } from "@/lib/load-view";
 import type { Snapshot } from "@/lib/types";
 import { type Evening, eveningOf } from "@/lib/tonight";
 import type { GameId } from "@/lib/types";
@@ -82,7 +83,7 @@ function TonightBanner({ evening, now }: { evening: Evening; now: number }) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const game = parseGame((await searchParams).jeu);
-  const snap = await loadSnapshot();
+  const snap = await loadView();
   const now = Date.now() / 1000;
 
   if (!snap.updatedAt) {
@@ -107,6 +108,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     const key = o.match.timestamp ? dayKey(o.match.timestamp) : "zz";
     days.set(key, [...(days.get(key) ?? []), o]);
   }
+
+  const games = GAME_IDS.filter((g) => g === game || teamsOf(snap).some((t) => t.game === g));
 
   const order = parseOrder((await cookies()).get(ORDER_COOKIE)?.value);
   const blocks: Block[] = [
@@ -160,7 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             {results.length ? (
               <div className="divide-y divide-line overflow-hidden panel">
                 {results.map((r) => (
-                  <ResultRow key={`${r.team.id}-${r.timestamp}`} r={r} now={now} showGame={!game} />
+                  <ResultRow key={`${r.team.id}-${r.timestamp}`} r={r} now={now} ours={{ logo: snap.teams[r.team.id]?.logo }} />
                 ))}
               </div>
             ) : (
@@ -189,13 +192,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       {/* Le titre de la page, pour la lecture à voix haute : l'affiche du prochain match en tient lieu à l'écran. */}
       <h1 className="sr-only">Clutch : les matchs de mes équipes{game ? `, ${GAMES[game].label}` : ""}</h1>
       {!game && <SinceVisit now={now} />}
-      <Pills skew label="Filtrer par jeu">
-        {[undefined, ...GAME_IDS].map((g) => (
-          <Link key={g ?? "all"} href={g ? `/?jeu=${GAMES[g].short.toLowerCase()}` : "/"} data-game={g} data-on={game === g ? "" : undefined} className="pill pill-game">
-            {g ? GAMES[g].short : "Tout"}
-          </Link>
-        ))}
-      </Pills>
+      <div className="space-y-3">
+        <FollowBar />
+        <Pills skew label="Filtrer par jeu">
+          {[undefined, ...games].map((g) => (
+            <Link key={g ?? "all"} href={g ? `/?jeu=${GAMES[g].short.toLowerCase()}` : "/"} data-game={g} data-on={game === g ? "" : undefined} className="pill pill-game">
+              {g ? GAMES[g].short : "Tout"}
+            </Link>
+          ))}
+        </Pills>
+      </div>
 
       <Arrange blocks={blocks} initial={order} />
     </div>

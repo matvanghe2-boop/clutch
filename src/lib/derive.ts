@@ -18,7 +18,7 @@ export function norm(s?: string): string {
  * le site), sinon celles par défaut de la configuration.
  */
 export function teamsOf(snap: Snapshot): FollowedTeam[] {
-  return (snap.followed?.length ? snap.followed : DEFAULT_TEAMS).map(toFollowed);
+  return (snap.followed ?? DEFAULT_TEAMS).map(toFollowed);
 }
 
 export function isTeam(ref: TeamRef | null | undefined, team: FollowedTeam): boolean {
@@ -492,11 +492,11 @@ function locateMatch(snap: Snapshot, test: (m: Match) => boolean): { o: Oriented
 export const undatedId = (m: Match) => m.id.replace(/^([^:]+):[^:]+:/, "$1:nodate:");
 
 /**
- * Adversaires des matchs des 7 prochains jours (8 au plus), dont la page
+ * Adversaires des matchs des 7 prochains jours (16 au plus), dont la page
  * Liquipedia est connue : la synchro lit leur fiche une fois par jour pour
  * leur effectif et leur forme. Une équipe suivie a déjà la sienne.
  */
-export function upcomingOpponents(snap: Snapshot, now = Date.now() / 1000, days = 7, max = 8) {
+export function upcomingOpponents(snap: Snapshot, now = Date.now() / 1000, days = 7, max = 16) {
   const teams = teamsOf(snap);
   const out = new Map<string, { wiki: GameId; page: string; name: string }>();
   for (const o of upcomingFeed(snap)) {

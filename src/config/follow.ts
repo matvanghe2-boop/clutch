@@ -33,6 +33,29 @@ function rlcsRule(region: RlcsRegion): WatchRule {
   return { pages: [/^Rocket League Championship Series\//], exclude: [new RegExp(`/(${others.join("|")})(/|$)`)] };
 }
 
+/** Les quatre ligues du circuit VCT (Valorant), telles qu'elles apparaissent dans les titres de page. */
+const VCT_REGIONS = {
+  emea: { label: "EMEA (Europe, Turquie, Moyen-Orient)", re: "EMEA" },
+  americas: { label: "Amériques", re: "Americas" },
+  pacific: { label: "Pacifique", re: "Pacific" },
+  china: { label: "Chine", re: "China" },
+} as const;
+type VctRegion = keyof typeof VCT_REGIONS;
+
+/**
+ * La ligue d'une région et les Masters et Champions, sans les autres ligues ni les qualifications
+ * ouvertes par pays (« VCT/2027/EMEA/Kickoff/Europe »), que les équipes partenaires ne jouent pas.
+ */
+function vctRule(region: VctRegion): WatchRule {
+  const others = Object.entries(VCT_REGIONS)
+    .filter(([k]) => k !== region)
+    .map(([, v]) => v.re);
+  return {
+    pages: [/^VCT\/\d{4}\/[^/]+(\/[^/]+)?$/],
+    exclude: [new RegExp(`/(${others.join("|")})(/|$)`), /\/(Game Changers|Championship Points|Partnered Teams|Statistics)(\/|$)/],
+  };
+}
+
 /**
  * Règles prêtes à l'emploi : la configuration des équipes, éditable depuis le
  * site, ne stocke que leur nom (une expression régulière ne se sérialise pas).
@@ -44,6 +67,12 @@ export const WATCH_PRESETS = {
       { label: `Circuit RLCS, étapes ${v.label}`, game: "rocketleague" as GameId, rule: rlcsRule(k as RlcsRegion) },
     ]),
   ) as Record<`rlcs-${RlcsRegion}`, { label: string; game?: GameId; rule?: WatchRule }>),
+  ...(Object.fromEntries(
+    Object.entries(VCT_REGIONS).map(([k, v]) => [
+      `vct-${k}`,
+      { label: `Circuit VCT ${v.label}, Masters et Champions`, game: "valorant" as GameId, rule: vctRule(k as VctRegion) },
+    ]),
+  ) as Record<`vct-${VctRegion}`, { label: string; game?: GameId; rule?: WatchRule }>),
   "s-tier": { label: "Compétitions S-Tier", rule: { tiers: ["S-Tier"] } },
   "s-a-tier": { label: "Compétitions S-Tier et A-Tier", rule: { tiers: ["S-Tier", "A-Tier"] } },
   cdl: { label: "Toute la Call of Duty League", game: "callofduty" as GameId, rule: { pages: [/^Call of Duty League\//] } },
@@ -51,6 +80,20 @@ export const WATCH_PRESETS = {
 } satisfies Record<string, { label: string; game?: GameId; rule?: WatchRule }>;
 
 export type WatchPreset = keyof typeof WATCH_PRESETS;
+
+/** Règles proposées pour un jeu : celles de ce jeu, plus les règles par niveau, communes à tous. */
+export function presetsFor(game: GameId): WatchPreset[] {
+  return (Object.keys(WATCH_PRESETS) as WatchPreset[]).filter((p) => {
+    const g = (WATCH_PRESETS[p] as { game?: GameId }).game;
+    return !g || g === game;
+  });
+}
+
+/**
+ * Le nombre d'équipes enregistrées au plus. Liquipedia n'accorde qu'une page toutes les 30 s : au-delà,
+ * les scores en direct attendraient leur tour derrière les pages d'équipe.
+ */
+export const MAX_TEAMS = 16;
 
 /** Une équipe suivie telle qu'on la stocke (réglages, instantané). */
 export interface TeamConfig {
@@ -115,6 +158,7 @@ export const GAMES: Record<GameId, { label: string; short: string }> = {
   rocketleague: { label: "Rocket League", short: "RL" },
   counterstrike: { label: "Counter-Strike 2", short: "CS2" },
   callofduty: { label: "Call of Duty League", short: "CDL" },
+  valorant: { label: "Valorant", short: "VAL" },
 };
 
 export const GAME_IDS = Object.keys(GAMES) as GameId[];
@@ -128,6 +172,7 @@ export const TIER_LISTS: Record<GameId, string[]> = {
   rocketleague: ["S-Tier Tournaments"],
   counterstrike: ["S-Tier Tournaments"],
   callofduty: ["S-Tier Tournaments", "A-Tier Tournaments"],
+  valorant: ["S-Tier Tournaments"],
 };
 
 /**
@@ -139,6 +184,7 @@ export const SEASON_PREFIXES: Record<GameId, string[]> = {
   rocketleague: ["Rocket League Championship Series/Club Championship/{N}/", "Rocket League Championship Series/{N}/"],
   counterstrike: [],
   callofduty: ["Call of Duty League/Season {N}/"],
+  valorant: ["VCT/{N}/"],
 };
 
 /** Fuseau d'affichage de tous les horaires. */
