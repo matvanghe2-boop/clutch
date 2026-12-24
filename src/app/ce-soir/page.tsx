@@ -4,15 +4,18 @@ import Link from "next/link";
 import { FollowBar } from "@/components/FollowBar";
 import { MatchRow, NextMatch, ResultRow } from "@/components/matches";
 import { StreamPlayer } from "@/components/StreamPlayer";
-import { cn, Empty, LiveBadge, Logo, SectionTitle, StreamLinks } from "@/components/ui";
+import { Logo } from "@/components/Logo";
+import { StreamLinks } from "@/components/StreamLinks";
+import { cn, Empty, LiveBadge, SectionTitle } from "@/components/ui";
 import { headToHead, matchHref, type Oriented, statusOf, upcomingFeed } from "@/lib/derive";
 import { clock, dayLabel } from "@/lib/format";
-import { loadView } from "@/lib/load-view";
+import { loadView, readChannel } from "@/lib/load-view";
 import { matchMorph } from "@/lib/morph-attrs";
-import { largeLogo, teamColors } from "@/lib/team-colors";
-import { embeddable, matchStreams } from "@/lib/streams";
-import { eveningOf, onAir } from "@/lib/tonight";
+import { accentOf, largeLogo, teamColors } from "@/lib/team-colors";
+import { embeddable, matchStreams, playersOf } from "@/lib/streams";
+import { eveningOf, onAir, soloTeam } from "@/lib/tonight";
 import { overlapsOf } from "@/lib/schedule";
+import "@/styles/tonight.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ce soir" };
@@ -21,12 +24,14 @@ const fullDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numer
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
 export default async function TonightPage() {
-  const snap = await loadView();
+  const [snap, favorite] = await Promise.all([loadView(), readChannel()]);
   const now = Date.now() / 1000;
   const host = (await headers()).get("host") ?? "localhost";
   const evening = eveningOf(snap, now);
+  // Une seule de mes équipes joue : la page prend son jeu et ses couleurs, fond compris.
+  const solo = soloTeam(snap, evening);
 
-  // Plusieurs lecteurs côte à côte : le son du premier seulement, pour ne pas les entendre tous à la fois.
+  // Plusieurs lecteurs côte à côte : le premier démarre, les autres attendent un appui, sans le son.
   const air = evening.tonight ? onAir(evening.matches, now) : [];
   const players = air.map((o) => ({ o, streams: matchStreams(o.team, o.match.streams) })).filter((p) => embeddable(p.streams, host).length > 0);
   const shown = new Set(players.map((p) => p.o.match.id));
@@ -50,7 +55,7 @@ export default async function TonightPage() {
   const clashing = evening.matches.filter((o) => clashes.has(o.match.id));
 
   return (
-    <div className="space-y-8">
+    <div data-game={solo?.game} style={solo && accentOf({ name: solo.page, page: solo.page, logo: snap.teams[solo.id]?.logo })} className={cn("space-y-8", solo && "tonight-solo")}>
       <header>
         <h1 className="brand-text display text-6xl sm:text-8xl">{title}</h1>
         <p className="mt-2 text-sm text-dim">
@@ -74,8 +79,8 @@ export default async function TonightPage() {
             <b className="text-ink">Matchs en même temps</b>
             <span className="text-dim">
               {" "}
-              · {clashing.map((o) => `${o.us.short ?? o.us.name} à ${o.match.timestamp ? clock(o.match.timestamp) : "?"}`).join(", ")}.{" "}
-              Les lecteurs s&apos;affichent côte à côte une heure avant le début.
+              · {clashing.map((o) => `${o.us.short ?? o.us.name} à ${o.match.timestamp ? clock(o.match.timestamp) : "?"}`).join(", ")}.
+              {!players.length && " Les lecteurs s'affichent ici une heure avant le début."}
             </span>
           </p>
         </div>
@@ -83,10 +88,10 @@ export default async function TonightPage() {
 
       {players.length > 0 && (
         <section>
-          <SectionTitle aside={players.length > 1 ? <span className="text-xs text-faint">son coupé sur les lecteurs suivants</span> : undefined}>À regarder maintenant</SectionTitle>
+          <SectionTitle>À regarder maintenant</SectionTitle>
           <div className={cn("grid gap-4", players.length > 1 && "lg:grid-cols-2")}>
             {players.map(({ o, streams }, i) => (
-              <Screen key={o.match.id} o={o} now={now} host={host} streams={streams} muted={i > 0} />
+              <Screen key={o.match.id} o={o} now={now} host={host} streams={streams} favorite={favorite} waits={i > 0} />
             ))}
           </div>
         </section>
@@ -135,7 +140,7 @@ export default async function TonightPage() {
   );
 }
 
-function Screen({ o, now, host, streams, muted }: { o: Oriented; now: number; host: string; streams: ReturnType<typeof matchStreams>; muted: boolean }) {
+function Screen({ o, now, host, streams, favorite, waits }: { o: Oriented; now: number; host: string; streams: ReturnType<typeof matchStreams>; favorite?: string; waits: boolean }) {
   const m = o.match;
   return (
     <div data-game={m.wiki} className="min-w-0 space-y-2">
@@ -150,7 +155,9 @@ function Screen({ o, now, host, streams, muted }: { o: Oriented; now: number; ho
         {statusOf(m, now) === "live" ? <LiveBadge className="shrink-0" /> : <span className="shrink-0 font-display font-semibold">{m.timestamp ? clock(m.timestamp) : ""}</span>}
       </div>
       <StreamPlayer
-        streams={embeddable(streams, host, { muted })}
+        streams={playersOf(streams, host, { muted: waits, favorite })}
+        waits={waits}
+        favorite={favorite}
         board={{
           id: m.id,
           us: { name: o.us.short ?? o.us.name, logo: largeLogo(o.us), color: teamColors(o.us)?.a },
@@ -159,7 +166,7 @@ function Screen({ o, now, host, streams, muted }: { o: Oriented; now: number; ho
           live: statusOf(m, now) === "live",
         }}
       />
-      <StreamLinks streams={streams.filter((s) => s.platform === "youtube")} max={2} />
+      <StreamLinks streams={streams.filter((s) => !embeddable([s], host).length)} max={2} />
     </div>
   );
 }

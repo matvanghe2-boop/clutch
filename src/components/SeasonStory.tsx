@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import "@/styles/story.css";
 
 export interface Story {
   team: { name: string; logo?: string; a: string; b: string; game: string };

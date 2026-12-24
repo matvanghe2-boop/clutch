@@ -5,7 +5,8 @@ import { GAME_IDS, GAMES } from "@/config/follow";
 import { FormChips, FormSummary } from "@/components/form";
 import { MatchRow } from "@/components/matches";
 import { IdentityCard, rankFigure } from "@/components/team-stats";
-import { cn, Empty, LiveBadge, Logo, ResultBadge, SectionTitle } from "@/components/ui";
+import { Logo } from "@/components/Logo";
+import { cn, Empty, LiveBadge, ResultBadge, SectionTitle } from "@/components/ui";
 import { TeamHero, TeamTitle } from "@/components/versus";
 import { accentOf } from "@/lib/team-colors";
 import {

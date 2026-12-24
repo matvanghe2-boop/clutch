@@ -4,7 +4,10 @@ import type { CalCompetition, CalMatch } from "@/lib/calendar";
 import { competitionHref } from "@/lib/derive";
 import { clock, shortDate } from "@/lib/format";
 import { pageToPath } from "@/lib/liquipedia/html";
-import { cn, GameTag, LiveBadge, Logo, ResultBadge, StreamLinks } from "./ui";
+import { Logo } from "./Logo";
+import { StreamLinks } from "./StreamLinks";
+import { cn, GameTag, LiveBadge, ResultBadge } from "./ui";
+import "@/styles/calendar.css";
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const MAX_LANES = 3;
@@ -139,7 +142,7 @@ export function MonthGrid({
               <span
                 className={cn(
                   "grid size-6 place-items-center rounded-full text-xs tabular-nums",
-                  day === today ? "cal-today bg-ink font-bold text-bg" : inMonth ? "text-dim" : "text-faint/60",
+                  day === today ? "cal-today bg-ink font-bold text-bg" : inMonth ? "text-dim" : "text-faint",
                 )}
               >
                 {Number(day.slice(8))}

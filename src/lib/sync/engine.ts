@@ -19,7 +19,7 @@ import { parseMatchTicker } from "../liquipedia/ticker";
 import { parseTournamentPage } from "../liquipedia/tournament-page";
 import { parseTransfers } from "../liquipedia/transfers";
 import { readNews } from "../news";
-import { recordMoves, scheduleOf } from "../schedule";
+import { recordMoves, recordOpponents, scheduleOf, slotsOf } from "../schedule";
 import { recordTeamNews, rostersOf } from "../team-news";
 import { fetchPhotos, photoKey, stalePhotos, wantedPhotos } from "./photos";
 import { tournamentKey } from "../snapshot";
@@ -774,10 +774,12 @@ export async function runPass(snap: Snapshot, opts: PassOptions): Promise<PassRe
     if (!task.free) pages++;
     // L'horaire avant la lecture : s'il bouge, le site le signalera (« heure changée »).
     const schedule = scheduleOf(snap);
+    const slots = slotsOf(snap);
     const rosters = rostersOf(snap);
     try {
       const summary = await task.run(snap);
       recordMoves(snap, schedule);
+      recordOpponents(snap, slots);
       recordTeamNews(snap, rosters);
       delete snap.failures[task.key];
       log(`  ✓ ${summary}`);

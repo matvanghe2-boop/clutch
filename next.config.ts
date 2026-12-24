@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { COMMON_MARK, COMMON_SECONDS } from "./src/lib/common-page";
 
 const nextConfig: NextConfig = {
   // Un package-lock.json traîne dans le dossier utilisateur : on fixe la racine du projet.
@@ -12,6 +13,17 @@ const nextConfig: NextConfig = {
         // qui décide de ce qui est servi hors connexion.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+      {
+        // La page d'accueil commune (src/lib/common-page.ts), la seule que le CDN garde : 30 secondes, et
+        // jamais la réponse à une demande qui porte un cookie, quel qu'il soit.
+        source: "/",
+        has: [{ type: "query", key: "vue", value: "commune" }],
+        missing: [{ type: "header", key: "cookie" }],
+        headers: [
+          { key: "Vercel-CDN-Cache-Control", value: `s-maxage=${COMMON_SECONDS}` },
+          { key: COMMON_MARK, value: "1" },
+        ],
       },
       {
         source: "/(.*)",

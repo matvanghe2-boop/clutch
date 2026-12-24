@@ -1,5 +1,6 @@
 import { photoCredit } from "@/lib/photos";
 import type { PlayerPhoto } from "@/lib/types";
+import "@/styles/players.css";
 
 /**
  * La photo d'un joueur, à la manière du site : en deux tons (le bleu nuit de la page et la

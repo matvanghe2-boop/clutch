@@ -11,17 +11,27 @@ import { accentOf, teamColors } from "@/lib/team-colors";
 import { CountdownCells } from "./Countdown";
 import { FlipBack, FlipToggle } from "./Flip";
 import { LiveScore } from "./Moments";
-import { cn, GameTag, LiveBadge, Logo, ResultBadge, StreamLinks } from "./ui";
-import { Versus } from "./versus";
+import { Logo } from "./Logo";
+import { StreamLinks } from "./StreamLinks";
+import { cn, GameTag, LiveBadge, ResultBadge } from "./ui";
+import { ArenaTop, Versus } from "./versus";
 
-function TournamentLine({ o }: { o: Oriented }) {
+/** La compétition d'un match, et son adresse si elle a une page. */
+function tournamentOf(o: Oriented): { label: string; href?: string } | null {
   const t = o.match.tournament;
   if (!t) return null;
   // Le tour (« Day 6 », « Semifinals ») situe mieux le match que la phase (« League Play », « Playoffs »).
   const detail = o.match.round ?? t.stage;
   const label = [t.name, detail && detail !== t.name ? detail : null].filter(Boolean).join(" · ");
-  return t.page ? (
-    <Link href={competitionHref(o.match.wiki, t.page, t.anchor)} className="truncate hover:text-ink">
+  return { label, href: t.page ? competitionHref(o.match.wiki, t.page, t.anchor) : undefined };
+}
+
+function TournamentLine({ o }: { o: Oriented }) {
+  const t = tournamentOf(o);
+  if (!t) return null;
+  const { label, href } = t;
+  return href ? (
+    <Link href={href} className="truncate hover:text-ink">
       {label}
     </Link>
   ) : (
@@ -103,13 +113,7 @@ export async function NextMatch({ o, now, h2h }: { o: Oriented; now: number; h2h
       them={o.them}
       morph={matchMorph(o.us, o.them)}
       top={
-        <>
-          <div className="flex min-w-0 items-center gap-2 text-dim">
-            <GameTag game={m.wiki} />
-            <TournamentLine o={o} />
-          </div>
-          {live ? <LiveBadge /> : <span className="display shrink-0 text-sm tracking-[0.14em] text-faint">Prochain match</span>}
-        </>
+        <ArenaTop game={m.wiki} name={tournamentOf(o)?.label} href={tournamentOf(o)?.href} live={live} state="Prochain match" />
       }
       center={
         live ? (

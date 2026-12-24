@@ -3,7 +3,9 @@ import { infoDate } from "@/lib/format";
 import { pageToPath } from "@/lib/liquipedia/html";
 import type { FollowedTeam } from "@/config/follow";
 import type { Ranking, RankingRow } from "@/lib/types";
-import { cn, Logo } from "./ui";
+import { Logo } from "./Logo";
+import { cn } from "./ui";
+import "@/styles/ranking.css";
 
 const tint = "bg-[color-mix(in_srgb,var(--accent)_11%,transparent)]";
 

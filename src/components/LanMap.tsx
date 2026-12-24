@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { WORLD, WORLD_DOTS } from "@/config/world-dots";
+import "@/styles/lan.css";
 
 export interface LanPin {
   key: string;

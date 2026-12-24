@@ -14,19 +14,22 @@ import { ScorePicker } from "@/components/ScorePicker";
 import { FormChips, FormSummary } from "@/components/form";
 import { StreamPlayer } from "@/components/StreamPlayer";
 import { Duel, rankFigure } from "@/components/team-stats";
-import { Versus } from "@/components/versus";
-import { cn, Empty, GameTag, LiveBadge, Logo, Num, ResultBadge, SectionTitle, StreamLinks } from "@/components/ui";
+import { ArenaTop, Versus } from "@/components/versus";
+import { Logo } from "@/components/Logo";
+import { StreamLinks } from "@/components/StreamLinks";
+import { cn, Empty, Num, ResultBadge, SectionTitle } from "@/components/ui";
 import { predict } from "@/app/actions";
 import { isAdmin } from "@/lib/admin";
 import { competitionHref, findMatch, type Form, formOf, headToHead, historyOf, matchHref, type MatchStatus, opponentKey, ordinal, predictionResult, rankOf, resolvePredictions, statusOf, teamPath, undatedId } from "@/lib/derive";
 import { lineupSince, playedSince } from "@/lib/eras";
 import { clock, dayLabel, shortDate } from "@/lib/format";
 import { loadSnapshot } from "@/lib/load-snapshot";
+import { readChannel } from "@/lib/load-view";
 import { rosterPhotos } from "@/lib/photos";
 import { loadPredictions } from "@/lib/prediction-store";
 import { revealedIds } from "@/lib/reveal-store";
 import { findPick, judge, possibleScores, type Prediction } from "@/lib/predictions";
-import { embeddable, matchStreams } from "@/lib/streams";
+import { matchStreams, playersOf } from "@/lib/streams";
 import { accentOf, duelVars, largeLogo, teamColors } from "@/lib/team-colors";
 import type { PlayerPhoto, RankingRow, RosterEntry, TeamRef } from "@/lib/types";
 
@@ -70,7 +73,8 @@ export default async function MatchPage({ params, searchParams }: { params: Para
   const note = st === "upcoming" ? (await matchNotes()).get(m.id) : undefined;
 
   const streams = matchStreams(o.team, m.streams);
-  const players = embeddable(streams, (await headers()).get("host") ?? "localhost");
+  const favorite = await readChannel();
+  const players = playersOf(streams, (await headers()).get("host") ?? "localhost", { favorite });
   const soon = st === "upcoming" && m.timestamp !== undefined && !m.timeTbd && m.timestamp - now < PLAYER_LEAD_S;
   const showPlayer = players.length > 0 && (st === "live" || soon);
 
@@ -131,19 +135,13 @@ export default async function MatchPage({ params, searchParams }: { params: Para
         dimUs={st === "done" && o.result === "loss"}
         dimThem={st === "done" && o.result === "win"}
         top={
-          <>
-            <div className="flex min-w-0 items-center gap-2 text-dim">
-              <GameTag game={m.wiki} />
-              {t?.page ? (
-                <Link href={competitionHref(m.wiki, t.page, t.anchor)} className="truncate hover:text-ink">
-                  {[t.name, m.round ?? t.stage].filter(Boolean).join(" · ")}
-                </Link>
-              ) : (
-                <span className="truncate">{t?.name}</span>
-              )}
-            </div>
-            {st === "live" ? <LiveBadge /> : <span className="display shrink-0 text-sm tracking-[0.14em] text-faint">{st === "done" ? "Terminé" : "À venir"}</span>}
-          </>
+          <ArenaTop
+            game={m.wiki}
+            name={t?.page ? [t.name, m.round ?? t.stage].filter(Boolean).join(" · ") : t?.name}
+            href={t?.page ? competitionHref(m.wiki, t.page, t.anchor) : undefined}
+            live={st === "live"}
+            state={st === "done" ? "Terminé" : "À venir"}
+          />
         }
         center={
           st === "done" || st === "live" ? (
@@ -202,6 +200,7 @@ export default async function MatchPage({ params, searchParams }: { params: Para
           {showPlayer ? (
             <StreamPlayer
               streams={players}
+              favorite={favorite}
               board={{
                 id: m.id,
                 us: { name: o.us.short ?? o.us.name, logo: largeLogo(o.us), color: teamColors(o.us)?.a },
@@ -330,7 +329,7 @@ function FormRow({ team, form, missing, rank, rankLabel, current }: { team: Team
       </span>
       {form?.last.length ? (
         <span className="flex flex-col items-end gap-1">
-          <FormChips form={form} size="sm" current={current} />
+          <FormChips form={form} size="sm" current={current} team={team} />
           <FormSummary form={form} />
         </span>
       ) : (

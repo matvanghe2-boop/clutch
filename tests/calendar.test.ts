@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TEAMS, toFollowed } from "@/config/follow";
 import { calendarData } from "@/lib/calendar";
 import { emptySnapshot } from "@/lib/snapshot";
 import type { Match, Snapshot, TeamRef, Tournament } from "@/lib/types";
+import { match, snapshotOf, teamData } from "./helpers";
 
 const NOW = Date.parse("2026-12-17T12:00:00Z") / 1000;
 const VIT: TeamRef = { name: "Team Vitality", page: "Team Vitality" };
@@ -83,5 +85,16 @@ describe("bandes du calendrier", () => {
     expect(pages).not.toContain("PGL/2026/Singapore/Stage 3");
     // Ses matchs, eux, restent au calendrier.
     expect(calendarData(snap, NOW, "mes").matches.map((m) => m.id)).toContain("counterstrike:1796980000:natus-vincere~team-vitality");
+  });
+});
+
+describe("streams du calendrier", () => {
+  it("mes matchs portent mes chaînes françaises, comme partout : la préférée peut passer en tête", () => {
+    const team = toFollowed(DEFAULT_TEAMS[0]);
+    const official = [{ platform: "twitch" as const, channel: "officiel", url: "https://www.twitch.tv/officiel" }];
+    const mine = { ...match(team.game, team.page, "Karmine Corp", NOW + 3600), streams: official };
+    const snap = snapshotOf(DEFAULT_TEAMS, [], { teams: { [team.id]: teamData(DEFAULT_TEAMS[0], { upcoming: [mine] }) } });
+    const [m] = calendarData(snap, NOW, "mes").matches;
+    expect(m.streams.map((x) => x.channel)).toEqual([...team.streams, "officiel"]);
   });
 });

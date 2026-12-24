@@ -1,0 +1,96 @@
+/* L'accueil réorganisable (components/Arrange.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.arrange {
+  position: relative;
+  display: grid;
+  /* Sans colonne bornée, un nom de compétition sur une ligne élargit tous les blocs au-delà du téléphone. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+.arrange-bar {
+  position: absolute;
+  right: 0;
+  top: -4.35rem;
+}
+.arrange-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  padding: 0.3rem 0.75rem 0.3rem 0.55rem;
+  font-size: 0.8rem;
+  color: var(--color-faint);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.arrange-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (max-width: 639px) {
+  .arrange-toggle[aria-pressed="false"] {
+    padding: 0.4rem 0.5rem;
+  }
+  .arrange-toggle[aria-pressed="false"] .arrange-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.arrange-toggle:hover,
+.arrange-toggle[aria-pressed="true"] {
+  color: var(--color-ink);
+  border-color: var(--color-faint);
+}
+.arrange[data-editing] {
+  gap: 0.75rem;
+}
+.arrange[data-editing] .arrange-block {
+  position: relative;
+  border-radius: 16px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--color-line));
+  background: rgb(16 19 26 / 0.7);
+  padding: 0.5rem;
+}
+.arrange[data-editing] .arrange-body {
+  max-height: 150px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.55;
+  mask-image: linear-gradient(180deg, black 50%, transparent);
+}
+.arrange-handle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 10px;
+  padding: 0.55rem 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1rem;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-panel-2);
+}
+.arrange-handle svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--color-faint);
+}
+.arrange-block[data-dragging] {
+  z-index: 5;
+  box-shadow: 0 24px 50px -16px #000;
+}
+.arrange-block[data-dragging] .arrange-handle {
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--accent) 20%, var(--color-panel-2));
+}

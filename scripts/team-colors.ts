@@ -1,5 +1,5 @@
 /**
- * Relève les couleurs de chaque logo connu, et si Liquipedia en a une version plus grande.
+ * Relève les couleurs de chaque logo connu, et ses tailles chez Liquipedia : une grande et une petite.
  * Les images ne se lisent pas depuis le navigateur (pas d'en-tête CORS) : le résultat est écrit
  * dans src/config/team-colors.json et versionné. Un nouveau logo non relevé garde la couleur du
  * jeu ; relancer le script de temps en temps suffit.
@@ -111,7 +111,21 @@ async function fetchImage(url: string): Promise<Buffer | null> {
   return Buffer.from(await res.arrayBuffer());
 }
 
-type Entry = { a?: string; b?: string; w: number };
+/** `w` : largeur de la grande vignette. `s` : celle de la petite, 80 px au plus. */
+type Entry = { a?: string; b?: string; w: number; s?: number };
+
+/** La petite taille d'un logo. Liquipedia n'en garde que quelques-unes par image : on demande avant de s'en servir. */
+async function smallWidth(url: string): Promise<number | undefined> {
+  const now = Number(url.match(/\/(\d+)px-[^/]+$/)?.[1]);
+  if (!(now > 80)) return undefined;
+  for (const w of new Set([80, 75, Math.round(now * 0.75), Math.floor(now * 0.75)])) {
+    if (w < 60 || w > 80) continue;
+    const res = await fetch(resizedLogo(url, w), { method: "HEAD", headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20_000) });
+    await sleep(GAP_MS);
+    if (res.ok) return w;
+  }
+  return undefined;
+}
 
 async function main() {
   const table: Record<string, Entry> = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : {};
@@ -138,7 +152,7 @@ async function main() {
         continue;
       }
       const colors = await colorsOf(image);
-      table[file] = { ...(colors ? { a: colors[0], b: colors[1] } : {}), w: width };
+      table[file] = { ...(colors ? { a: colors[0], b: colors[1] } : {}), w: width, s: await smallWidth(url) };
       console.log(file, colors?.join(" ") ?? "(neutre)", width || "(petite image seulement)");
     } catch (e) {
       console.warn("échec :", file, (e as Error).message);

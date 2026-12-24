@@ -5,8 +5,9 @@ import { deleteGroup, saveGroup } from "@/app/actions";
 import { GAME_IDS, GAMES } from "@/config/follow";
 import { activeGroup, GROUP_NAME_MAX, MAX_GROUPS, membersOf, offFor, selected, type TeamGroup } from "@/lib/follow-view";
 import type { GameId } from "@/lib/types";
-import { cn, Logo } from "./ui";
+import { cn, LogoImage } from "./ui";
 import { useFollow } from "./useFollow";
+import "@/styles/follow.css";
 
 export interface FollowTeam {
   id: string;
@@ -90,7 +91,7 @@ export function FollowPicker({ teams, off: saved, groups }: { teams: FollowTeam[
                     className="team-tile"
                     onClick={() => !last && toggle(t.id)}
                   >
-                    <Logo team={{ name: t.name, logo: t.logo }} size={30} />
+                    <LogoImage team={{ name: t.name, logo: t.logo }} size={30} />
                     <span className="min-w-0 flex-1 text-left">
                       <b className="team-tile-name">{t.name}</b>
                       {(t.pending || last) && <span className="block truncate text-xs">{last ? "la dernière cochée" : "matchs en route"}</span>}

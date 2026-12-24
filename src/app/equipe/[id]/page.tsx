@@ -12,7 +12,8 @@ import { Later } from "@/components/Later";
 import { Lineup, RosterCards } from "@/components/RosterCards";
 import { TabsView, type Tab } from "@/components/Tabs";
 import { EraMoment, EraTable, FormerRoster, GamesStats, Honors, IdentityCard, PalmaresCard, rankFigure, TeamStatistics } from "@/components/team-stats";
-import { Empty, Logo, ResultBadge, SectionTitle } from "@/components/ui";
+import { Logo } from "@/components/Logo";
+import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
 import { GamePlate, TeamHero, TeamTitle } from "@/components/versus";
 import { formOf, headToHead, historyOf, opponentsRecord, rankOf, recentFeed, statusOf, teamById, teamPath, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { lineupSince, pickEra, playedSince, rosterEras } from "@/lib/eras";
@@ -22,7 +23,7 @@ import { isAdmin } from "@/lib/admin";
 import { loadSnapshot } from "@/lib/load-snapshot";
 import { rosterPhotos } from "@/lib/photos";
 import { recordsOf, rivals, tally } from "@/lib/stats";
-import { accentOf, largeLogo, teamColors } from "@/lib/team-colors";
+import { accentOf, largeLogo, smallLogo, teamColors } from "@/lib/team-colors";
 
 export const dynamic = "force-dynamic";
 
@@ -149,7 +150,7 @@ export default async function TeamPage({ params, searchParams }: { params: Param
   // Remonter le temps : les matchs de l'effectif choisi, du plus ancien au plus récent.
   const timeline: TimePoint[] = [...(era ? era.results : history)]
     .sort((a, b) => a.timestamp - b.timestamp)
-    .map((r) => ({ t: r.timestamp, r: r.result, o: r.opponent?.name, lg: r.opponent?.logo, tn: r.tournament.name }));
+    .map((r) => ({ t: r.timestamp, r: r.result, o: r.opponent?.name, lg: r.opponent ? smallLogo(r.opponent) : undefined, tn: r.tournament.name }));
   const ranking = snap.rankings?.[team.game];
 
   const overview = (

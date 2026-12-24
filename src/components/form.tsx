@@ -1,5 +1,7 @@
 import { Fragment } from "react";
 import type { Form, Outcome } from "@/lib/derive";
+import { accentOf } from "@/lib/team-colors";
+import type { TeamRef } from "@/lib/types";
 import { cn } from "./ui";
 
 const CHIP: Record<Outcome, { letter: string; cls: string; label: string }> = {
@@ -23,29 +25,35 @@ const Flame = () => (
  * `current` : combien sont de l'effectif actuel. Un trait les sépare des autres,
  * joués par une équipe qui n'existe plus.
  */
-export function FormChips({ form, size = "md", current }: { form: Form; size?: "sm" | "md"; current?: number }) {
+export function FormChips({ form, size = "md", current, team }: { form: Form; size?: "sm" | "md"; current?: number; team?: TeamRef | null }) {
   const split = current !== undefined && current < form.last.length ? current : undefined;
-  // Cinq victoires de suite ou plus : la série s'enflamme.
+  // Cinq victoires de suite ou plus : la série a son cadre, aux couleurs de l'équipe.
   const hot = form.streak?.result === "win" && form.streak.count >= HOT_STREAK ? form.streak.count : 0;
+  const chip = (r: Outcome, i: number) => (
+    <Fragment key={i}>
+      {i === split && <span className="mx-0.5 h-4 w-px self-center bg-faint" title="À gauche : l'effectif actuel. À droite : l'effectif d'avant." />}
+      <span
+        className={cn(
+          "grid place-items-center rounded font-display font-extrabold italic",
+          size === "sm" ? "size-5 text-[11px]" : "size-6 text-xs",
+          CHIP[r].cls,
+          i > 0 && i >= hot && "opacity-80",
+          // L'ancien effectif s'efface, mais pas dans une série en cours : c'est elle qu'on fête.
+          split !== undefined && i >= split && (i < hot ? "opacity-75" : "opacity-40"),
+        )}
+      >
+        {CHIP[r].letter}
+      </span>
+    </Fragment>
+  );
   return (
     <span className="chips inline-flex flex-wrap items-center gap-1" aria-label={form.last.map((r) => CHIP[r].label).join(", ")}>
-      {form.last.map((r, i) => (
-        <Fragment key={i}>
-          {i === split && <span className="mx-0.5 h-4 w-px bg-faint" title="À gauche : l'effectif actuel. À droite : l'effectif d'avant." />}
-          <span
-            className={cn(
-              "grid place-items-center rounded font-display font-extrabold italic",
-              size === "sm" ? "size-5 text-[11px]" : "size-6 text-xs",
-              CHIP[r].cls,
-              i > 0 && i >= hot && "opacity-80",
-              split !== undefined && i >= split && "opacity-40",
-              i < hot && "chip-hot",
-            )}
-          >
-            {CHIP[r].letter}
-          </span>
-        </Fragment>
-      ))}
+      {hot > 0 && (
+        <span className="streak" style={accentOf(team)} title={`${plural(hot, "victoire")} de suite`}>
+          {form.last.slice(0, hot).map(chip)}
+        </span>
+      )}
+      {form.last.slice(hot).map((r, i) => chip(r, i + hot))}
     </span>
   );
 }

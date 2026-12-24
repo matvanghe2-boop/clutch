@@ -1,5 +1,5 @@
 import type { TeamRef } from "@/lib/types";
-import { Logo } from "./ui";
+import { Logo } from "./Logo";
 
 /** Le contenu du tableau collé d'un match : les deux équipes, et l'enjeu entre elles. */
 export function MatchDock({ us, them, mid }: { us: TeamRef | null; them: TeamRef | null; mid: React.ReactNode }) {

@@ -20,7 +20,7 @@
  * cache dès l'installation : hors connexion, sans eux, l'écran de chargement
  * resterait une page vide pendant 8 s avant de s'effacer.
  */
-const VERSION = "v6"; // v6 : modules du réseau Orbit 2.1.0
+const VERSION = "v7"; // v7 : trente pages gardées au plus
 const PAGES = `clutch-pages-${VERSION}`;
 const ASSETS = `clutch-assets-${VERSION}`;
 const LOGOS = `clutch-logos-${VERSION}`;
@@ -28,6 +28,7 @@ const ORBIT = `clutch-orbit-${VERSION}`;
 const ORBIT_FILES = ["/orbit-header.js", "/orbit-splash.js"];
 const NETWORK_TIMEOUT_MS = 4000;
 const MAX_LOGOS = 300;
+const MAX_PAGES = 30;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -108,7 +109,7 @@ self.addEventListener("notificationclick", (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(PAGES);
   const network = fetch(request).then((response) => {
-    if (response.ok) cache.put(request, response.clone());
+    if (response.ok) keepPage(cache, request, response.clone()).catch(() => {});
     return response;
   });
   network.catch(() => {});
@@ -129,6 +130,17 @@ async function networkFirst(request) {
       );
     }
   }
+}
+
+/**
+ * Garde les dernières pages ouvertes, une par adresse. L'accueil n'est jamais retiré : c'est lui qui
+ * dépanne hors connexion. Une page rouverte redevient la plus récente.
+ */
+async function keepPage(cache, request, response) {
+  await cache.delete(request);
+  await cache.put(request, response);
+  const others = (await cache.keys()).filter((k) => new URL(k.url).pathname !== "/" || new URL(k.url).search);
+  await Promise.all(others.slice(0, Math.max(0, others.length - (MAX_PAGES - 1))).map((k) => cache.delete(k)));
 }
 
 async function cacheFirst(request, name) {

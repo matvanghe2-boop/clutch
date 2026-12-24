@@ -1,6 +1,7 @@
 "use client";
 
 import { playIntro } from "@/lib/motion/intro";
+import "@/styles/player.css";
 
 /** Rejoue la grande scène du VS sur la feuille de match, en version complète. */
 export function ReplayVs({ game }: { game: string }) {

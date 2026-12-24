@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { predictScore } from "@/app/actions";
 import { cn, Num } from "./ui";
+import "@/styles/picker.css";
 
 const MESSAGES: Record<string, string> = {
   verrouille: "Déverrouille d'abord les réglages avec ton code pour pronostiquer.",

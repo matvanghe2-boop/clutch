@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { countdownBeat, kickOff } from "@/lib/motion/moments";
 import { stageOf } from "@/lib/motion/stage";
+import "@/styles/countdown.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

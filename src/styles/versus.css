@@ -1,0 +1,96 @@
+/* L'affiche derrière les équipes, et la plaque du jeu (components/versus.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.poster {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: 0.25rem 0.5rem;
+  pointer-events: none;
+}
+.poster-row {
+  display: flex;
+  width: max-content;
+  gap: 0.6em;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(3.4rem, 10vw, 7.5rem);
+  line-height: 1;
+  text-transform: uppercase;
+  color: transparent;
+}
+.poster-a {
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--a) 24%, transparent);
+}
+.poster-b {
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--b) 24%, transparent);
+  align-self: flex-end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes plate-in {
+    from {
+      opacity: 0;
+      transform: skewX(-12deg) scale(1.7);
+    }
+  }
+  @keyframes poster-right {
+    from {
+      transform: translateX(50%);
+    }
+  }
+  /* L'affiche défile, chaque rangée dans son sens. */
+  @keyframes poster-left {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .poster-a {
+    animation: poster-left 90s linear infinite;
+  }
+  .poster-b {
+    animation: poster-right 90s linear infinite;
+  }
+}
+
+.team-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+.game-plate {
+  display: inline-flex;
+  flex-shrink: 0;
+  transform: skewX(-12deg);
+  border-radius: 4px;
+  padding: 0.28em 0.75em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1rem, 2.1vw, 1.45rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #07090d;
+  background: var(--accent);
+  box-shadow: 0 0 24px -4px var(--accent);
+}
+.game-plate > span {
+  transform: skewX(12deg);
+}
+.game-plate-short {
+  padding: 0.2em 0.5em;
+  font-size: 0.8rem;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .team-title .game-plate {
+    animation: plate-in 0.42s var(--ease-out-strong) 0.4s backwards;
+  }
+}

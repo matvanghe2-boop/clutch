@@ -12,7 +12,8 @@ const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const barlow = Barlow_Condensed({
   variable: "--font-barlow",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  // Deux graisses, quatre fichiers : le navigateur rend 500 par 600 et 700 par 800.
+  weight: ["600", "800"],
   style: ["normal", "italic"],
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { orient } from "@/lib/derive";
 import { emptySnapshot } from "@/lib/snapshot";
 import { embeddable } from "@/lib/streams";
-import { eveningKey, eveningOf, onAir } from "@/lib/tonight";
+import { eveningKey, eveningOf, onAir, soloTeam } from "@/lib/tonight";
 import { DEFAULT_TEAMS, toFollowed } from "@/config/follow";
 import type { Match, Snapshot } from "@/lib/types";
 
@@ -99,5 +99,25 @@ describe("plusieurs lecteurs", () => {
     expect(twitch.src).toContain("&muted=true");
     expect(kick.src).toContain("?muted=true");
     expect(embeddable(streams, "site.test")[0].src).not.toContain("muted");
+  });
+});
+
+describe("une seule de mes équipes ce soir", () => {
+  const cs = toFollowed(DEFAULT_TEAMS[1]);
+  const vitality = { name: cs.page, page: cs.page };
+
+  it("la page prend ses couleurs, qu'elle joue une fois ou deux", () => {
+    const one = snapshot([match("a", NOW + 3600), match("b", NOW + 7200)]);
+    expect(soloTeam(one, eveningOf(one, NOW))?.id).toBe(cod.id);
+  });
+
+  it("pas quand une autre joue aussi, même contre elle, ni quand personne ne joue", () => {
+    const two = snapshot([match("a", NOW + 3600)]);
+    two.teams[cs.id] = { ...two.teams[cod.id], id: cs.id, upcoming: [match("c", NOW + 5400, { wiki: "counterstrike", opponents: [vitality, null] })] };
+    expect(soloTeam(two, eveningOf(two, NOW))).toBeUndefined();
+    const twin = { ...DEFAULT_TEAMS[2], id: "optic-cod", page: "OpTic Texas" };
+    const derby = { ...snapshot([match("d", NOW + 3600, { opponents: [paris, { name: twin.page, page: twin.page }] })]), followed: [...DEFAULT_TEAMS, twin] };
+    expect(soloTeam(derby, eveningOf(derby, NOW))).toBeUndefined();
+    expect(soloTeam(snapshot([]), eveningOf(snapshot([]), NOW))).toBeUndefined();
   });
 });

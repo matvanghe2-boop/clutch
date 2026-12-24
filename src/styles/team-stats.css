@@ -1,0 +1,209 @@
+/* Le duel, la frise du palmarès, la vitrine (components/team-stats.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.vitrine-count {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.85;
+  font-size: clamp(4rem, 12vw, 7.5rem);
+  background: linear-gradient(180deg, #fff3cf 6%, var(--gold) 55%, #a8741d);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--gold) 40%, transparent));
+}
+.trophy {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--color-line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent 60%), rgb(255 255 255 / 0.02);
+  padding: 0.65rem 0.8rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes frise-pop {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  /* Le trait de la frise se trace depuis aujourd'hui, et les titres s'allument en remontant le temps. */
+  @keyframes frise-line {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* Les trophées accrochent la lumière, chacun à son tour. */
+  @keyframes trophy-sheen {
+    0%,
+    78% {
+      transform: translateX(-130%) skewX(-18deg);
+    }
+    100% {
+      transform: translateX(130%) skewX(-18deg);
+    }
+  }
+  .trophy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 236 180 / 0.2), transparent);
+    animation: trophy-sheen 5.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .trophy:nth-child(2)::after {
+    animation-delay: 0.5s;
+  }
+  .trophy:nth-child(3)::after {
+    animation-delay: 1s;
+  }
+  .trophy:nth-child(4)::after {
+    animation-delay: 1.5s;
+  }
+}
+.vitrine-count {
+  background: none;
+  color: #f6c453;
+}
+.vitrine-count .odo-roll > span {
+  background: linear-gradient(180deg, #fff3cf 6%, var(--gold) 55%, #a8741d);
+  background-clip: text;
+  color: transparent;
+}
+
+.tug {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  height: 5px;
+  margin-top: 0.4rem;
+}
+.tug-side {
+  display: flex;
+  overflow: hidden;
+  background: var(--color-panel-2);
+}
+.tug-a {
+  justify-content: flex-end;
+  border-radius: 3px 0 0 3px;
+}
+.tug-b {
+  border-radius: 0 3px 3px 0;
+}
+.tug-side > i {
+  display: block;
+  height: 100%;
+}
+.tug-a > i {
+  transform-origin: right;
+  background: linear-gradient(270deg, var(--team-a, var(--accent)), color-mix(in srgb, var(--team-a, var(--accent)) 55%, transparent));
+}
+.tug-b > i {
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--team-b, var(--color-dim)), color-mix(in srgb, var(--team-b, var(--color-dim)) 55%, transparent));
+}
+
+.frise {
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  --gold: #f6c453;
+}
+.frise-track {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  justify-content: flex-end;
+  padding-top: 1.35rem;
+}
+/* La ligne du temps, à la hauteur des points. */
+.frise-track::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 2.35rem;
+  height: 2px;
+  transform-origin: right;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 60%, transparent) 6%, var(--gold));
+}
+.frise-item {
+  position: relative;
+  width: 8.5rem;
+  flex-shrink: 0;
+  padding-inline: 0.35rem;
+}
+.frise-year {
+  position: absolute;
+  top: -1.35rem;
+  left: 0.35rem;
+  font-size: 1rem;
+  color: var(--gold);
+}
+.frise-dot {
+  position: relative;
+  display: block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: 0.65rem 0 0.65rem 0.1rem;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgb(246 196 83 / 0.7);
+}
+.frise-dot-major {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-block: 0.52rem;
+  background: linear-gradient(135deg, #fff3cf, var(--gold));
+  box-shadow: 0 0 18px rgb(246 196 83 / 0.95);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.motion section[data-in] .frise-track::before {
+    animation: frise-line 1.3s var(--ease-out-strong) backwards;
+  }
+  html.motion section:not([data-in]) .frise-item {
+    opacity: 0;
+  }
+  html.motion section[data-in] .frise-item {
+    animation: frise-pop 0.5s var(--ease-out-strong) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms + 0.15s);
+  }
+}
+
+.trophy {
+  padding-right: 2.4rem;
+}
+.trophy-cup {
+  position: absolute;
+  right: 0.6rem;
+  top: 0.55rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #f6c453;
+  opacity: 0.75;
+  filter: drop-shadow(0 0 6px rgb(246 196 83 / 0.6));
+  transition:
+    translate 0.4s var(--ease-out-strong),
+    scale 0.4s var(--ease-spring),
+    opacity 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .trophy[data-tilt] {
+    background-image:
+      radial-gradient(220px circle at var(--mx) var(--my), rgb(255 226 150 / 0.24), transparent 65%),
+      linear-gradient(160deg, color-mix(in srgb, #f6c453 13%, transparent), transparent 60%);
+    border-color: rgb(246 196 83 / 0.6);
+  }
+  .trophy[data-tilt] .trophy-cup {
+    opacity: 1;
+    scale: 1.2;
+    translate: calc(var(--px) * 6px) calc(var(--py) * 5px);
+  }
+}

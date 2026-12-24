@@ -1,0 +1,40 @@
+/* Groupes et choix en pastilles (components/GroupPills.tsx, ChannelPicker.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.group-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  transition: opacity 0.2s;
+}
+.group-pills.is-pending {
+  opacity: 0.7;
+}
+.group-pill {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 2.1rem;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  padding: 0.2rem 0.85rem;
+  font-size: 0.8125rem;
+  color: var(--color-dim);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.group-pill:hover {
+  color: var(--color-ink);
+}
+.group-pill[aria-pressed="true"],
+.group-pill[aria-current="true"] {
+  border-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-ink);
+}
+.group-pill-link:not([aria-current]) {
+  border-color: transparent;
+}
+@media (pointer: coarse), (max-width: 639px) {
+  .group-pill {
+    min-height: 2.5rem;
+  }
+}

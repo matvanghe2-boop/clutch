@@ -1,0 +1,299 @@
+/* Le bracket : cartes, liaisons, parcours, zoom, caméra (components/competition.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.bk-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid #333c4e;
+  background: linear-gradient(180deg, #1c212c, #161a23);
+  box-shadow: 0 8px 22px -14px rgb(0 0 0 / 0.9);
+  font-size: 0.875rem;
+}
+.bk-card[data-ours] {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 26px -8px var(--accent);
+}
+.bk-card[data-heat="gold"] {
+  border-color: rgb(246 196 83 / 0.6);
+}
+.bk-side[data-won] {
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 2px 0 0 var(--color-win);
+}
+.bk-side[data-ours][data-won] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.bk-link {
+  position: relative;
+  width: 1.75rem;
+  flex-shrink: 0;
+  align-self: stretch;
+}
+.bk-line {
+  position: absolute;
+  overflow: hidden;
+  background: #3f4a5e;
+}
+.bk-h {
+  height: 2px;
+  margin-top: -1px;
+}
+.bk-v {
+  width: 2px;
+  margin-left: -1px;
+}
+.bk-line[data-heat="ours"] {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  z-index: 1;
+}
+.bk-line[data-heat="gold"] {
+  background: #f6c453;
+  box-shadow: 0 0 8px rgb(246 196 83 / 0.8);
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bk-march-y {
+    to {
+      background-position: 0 11px;
+    }
+  }
+  @keyframes bk-march-x {
+    to {
+      background-position: 11px 0;
+    }
+  }
+  @keyframes cam-dot {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  /* La carte s'allume quand la lumière la traverse. L'éclat est peint une fois pour toutes : seule
+     son opacité bouge, l'ombre n'est jamais redessinée. */
+  @keyframes bk-card-lit {
+    0%,
+    12%,
+    100% {
+      opacity: 0;
+    }
+    4% {
+      opacity: 1;
+    }
+  }
+  @keyframes bk-run-y {
+    0% {
+      transform: translateY(var(--from));
+      opacity: 1;
+    }
+    6% {
+      transform: translateY(var(--to));
+      opacity: 1;
+    }
+    6.01%,
+    100% {
+      transform: translateY(var(--to));
+      opacity: 0;
+    }
+  }
+
+  /* Une lumière remonte le parcours : elle traverse chaque liaison à son tour, puis recommence. */
+  @keyframes bk-run-x {
+    0% {
+      transform: translateX(-100%);
+      opacity: 1;
+    }
+    6% {
+      transform: translateX(100%);
+      opacity: 1;
+    }
+    6.01%,
+    100% {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+  @keyframes bk-draw {
+    from {
+      clip-path: inset(-6px 100% -6px 0);
+    }
+    to {
+      clip-path: inset(-6px -6px -6px 0);
+    }
+  }
+  /* Les tours apparaissent l'un après l'autre, et les liaisons se tracent entre eux. */
+  @keyframes bk-in {
+    from {
+      opacity: 0;
+      transform: translateX(-16px) scale(0.97);
+    }
+  }
+  html.motion main section:not([data-in]) .bk-card,
+  html.motion main section:not([data-in]) .bk-link {
+    opacity: 0;
+  }
+  html.motion main section[data-in] .bk-card {
+    animation: bk-in 0.55s var(--ease-out-strong) backwards;
+    animation-delay: calc(var(--c, 0) * 130ms + 80ms);
+  }
+  html.motion main section[data-in] .bk-link {
+    animation: bk-draw 0.42s ease-out backwards;
+    animation-delay: calc(var(--c, 0) * 130ms + 40ms);
+  }
+  .bk-line[data-heat]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, #fff, transparent);
+    animation: bk-run-x 4.2s linear infinite;
+    animation-delay: calc(var(--c, 0) * 0.5s + var(--s, 0) * 0.18s + 1.4s);
+  }
+  .bk-v[data-heat]::after {
+    background: linear-gradient(180deg, transparent, #fff, transparent);
+    animation-name: bk-run-y;
+    --from: -100%;
+    --to: 100%;
+  }
+  .bk-v[data-heat][data-dir="up"]::after {
+    --from: 100%;
+    --to: -100%;
+  }
+  .bk-card[data-heat]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 0 0 1px var(--lit),
+      inset 0 0 26px -4px var(--lit);
+    opacity: 0;
+    pointer-events: none;
+  }
+  html.motion main section[data-in] .bk-card[data-heat]::before {
+    animation: bk-card-lit 4.2s linear infinite;
+    animation-delay: calc(var(--c, 0) * 0.5s + 1.2s);
+  }
+  .bk-card[data-heat="ours"] {
+    --lit: var(--accent);
+  }
+  .bk-card[data-heat="gold"] {
+    --lit: #f6c453;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* La caméra du bracket : tout s'efface autour du match en cours. */
+  [data-cam] .bk-card,
+  [data-cam] .bk-link {
+    transition:
+      opacity 0.3s,
+      filter 0.3s,
+      transform 0.4s var(--ease-spring),
+      box-shadow 0.3s;
+  }
+  [data-cam] .cam-dot {
+    background: var(--color-live);
+    animation: cam-dot 0.9s ease-in-out infinite;
+  }
+}
+
+[data-cam] .bk-card:not([data-cam-on]),
+[data-cam] .bk-link {
+  opacity: 0.28;
+  filter: saturate(0.4);
+}
+[data-cam] .bk-card[data-cam-on] {
+  z-index: 3;
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 44px -6px var(--accent);
+}
+.cam-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.9rem;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.cam-button:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.cam-dot {
+  display: block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.bk-line[data-ahead] {
+  z-index: 1;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 75%, transparent) 0 6px, transparent 6px 11px);
+}
+.bk-v[data-ahead] {
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, transparent) 0 6px, transparent 6px 11px);
+}
+.bk-card[data-ahead] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.bk-card[data-ahead] {
+  box-shadow: 0 0 22px -12px var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bk-h[data-ahead] {
+    animation: bk-march-x 0.9s linear infinite;
+  }
+  .bk-v[data-ahead] {
+    animation: bk-march-y 0.9s linear infinite;
+  }
+  .bk-v[data-ahead][data-dir="up"] {
+    animation-direction: reverse;
+  }
+}
+.bk-zoom {
+  display: grid;
+  gap: 0.5rem;
+}
+.bk-zoom .bk-scroll > * {
+  zoom: var(--zoom, 1);
+}
+.bk-zoom-bar {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.02);
+}
+.bk-zoom-bar button {
+  min-width: 2.4rem;
+  min-height: 2.2rem;
+  padding: 0 0.6rem;
+  font-weight: 700;
+  color: var(--color-dim);
+  transition: color 0.2s, background 0.2s;
+}
+.bk-zoom-bar button:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.06);
+}
+.bk-zoom-bar button:disabled {
+  opacity: 0.35;
+}
+.bk-zoom-level {
+  min-width: 3.6rem !important;
+  border-inline: 1px solid var(--color-line);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}

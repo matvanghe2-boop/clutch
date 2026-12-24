@@ -6,6 +6,7 @@ import { OursToggle } from "@/components/Pills";
 import { FormatStrip } from "@/components/FormatStrip";
 import { Later } from "@/components/Later";
 import { type Tab, TabsView } from "@/components/Tabs";
+import { TitlePath } from "@/components/TitlePath";
 import { cn, Empty, GameTag } from "@/components/ui";
 import { competitionHref, isTeam, sameMatch, teamIn, teamsOf, upcomingFeed } from "@/lib/derive";
 import { infoDate } from "@/lib/format";
@@ -13,6 +14,7 @@ import { pageToPath } from "@/lib/liquipedia/html";
 import { loadSnapshot } from "@/lib/load-snapshot";
 import { tournamentKey } from "@/lib/snapshot";
 import { accentOf } from "@/lib/team-colors";
+import { titlePath } from "@/lib/title-path";
 import { tournamentMatches } from "@/lib/tournament";
 import type { GameId, Match, StageBlock } from "@/lib/types";
 
@@ -87,6 +89,7 @@ export default async function CompetitionPage({
   ].filter(Boolean);
 
   const base = competitionHref(game, t.page);
+  const path = titlePath(t, team);
 
   const toggle = (
     <div className="flex justify-end">
@@ -184,6 +187,8 @@ export default async function CompetitionPage({
       </header>
 
       <FormatStrip stages={t.stages} format={t.info.Format} />
+
+      {path && <TitlePath path={path} team={team} now={now} />}
 
       <TabsView tabs={tabs} initial={wantedTab ?? tabs[0]?.id ?? ""} />
 

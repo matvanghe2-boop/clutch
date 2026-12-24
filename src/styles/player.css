@@ -1,0 +1,104 @@
+/* Le lecteur de stream, rejouer le VS (components/StreamPlayer.tsx, ReplayVs.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.pip-button,
+.replay-vs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-faint);
+  transition: color 0.2s;
+}
+.pip-button:hover,
+.replay-vs:hover {
+  color: var(--color-ink);
+}
+.pip-button svg,
+.replay-vs svg {
+  width: 1rem;
+  height: 1rem;
+}
+.replay-vs:hover svg {
+  transition: transform 0.6s var(--ease-spring);
+  transform: rotate(-200deg);
+}
+.pip-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-dim);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%);
+}
+.pip-placeholder svg {
+  width: 2.6rem;
+  height: 2.6rem;
+  color: var(--accent);
+}
+.pip-back {
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  color: var(--color-ink);
+}
+.pip-back:hover {
+  border-color: var(--accent);
+}
+
+/* Un lecteur qui attend : rien n'est chargé avant l'appui. */
+.player-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  color: var(--color-ink);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%);
+}
+.player-wait-icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.35rem;
+  border-radius: 50%;
+  color: #07090d;
+  background: var(--accent);
+  transition: transform 0.25s var(--ease-spring);
+}
+.player-wait-icon svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.player-wait:hover .player-wait-icon {
+  transform: scale(1.1);
+}
+
+.player-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: auto;
+  color: var(--color-faint);
+  transition: color 0.2s;
+}
+.player-star:hover {
+  color: var(--color-ink);
+}
+.player-star[aria-pressed="true"] {
+  color: var(--color-cs);
+}
+.player-star svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (pointer: coarse) {
+  .player-star {
+    min-height: 2.5rem;
+  }
+}

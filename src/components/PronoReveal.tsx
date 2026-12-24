@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { REVEAL_COOKIE } from "@/lib/visit";
+import "@/styles/reveal.css";
 
 function remember(id: string) {
   let list: string[] = [];

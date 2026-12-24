@@ -4,12 +4,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { watchHotlink } from "@/lib/motion/hotlink";
-import { watchCursor } from "@/lib/motion/cursor";
-import { watchGlide } from "@/lib/motion/glide";
+import { watchIdle } from "@/lib/motion/idle";
 import { navigationSettled, watchNavigation } from "@/lib/motion/nav";
 import { watchPeek } from "@/lib/motion/peek";
 import { watchBackground } from "@/lib/motion/scenes";
-import { watchTilt } from "@/lib/motion/tilt";
 import { watchSections } from "@/lib/reveal";
 import { cn } from "./ui";
 
@@ -21,6 +19,23 @@ function RouteWatcher() {
   return null;
 }
 
+/** Le viseur, l'inclinaison et le surlignage suivent une souris : un téléphone ne les télécharge pas. */
+function watchMouse(): () => void {
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return () => undefined;
+  let stops: (() => void)[] | null = [];
+  import("@/lib/motion/mouse").then(
+    (m) => {
+      if (stops) stops = m.watchMouse();
+    },
+    // Fichier introuvable (hors connexion, mise en ligne en cours) : le curseur habituel suffit.
+    () => undefined,
+  );
+  return () => {
+    stops?.forEach((stop) => stop());
+    stops = null;
+  };
+}
+
 /**
  * Lance tout ce qui anime le site. Une seule installation pour toute la visite : chaque module
  * voit arriver les nouvelles pages de lui-même, inutile de le relancer au changement d'adresse.
@@ -29,7 +44,7 @@ export function MotionRoot() {
   useEffect(() => {
     // Rassure le script de layout.tsx : les sections cachées seront bien révélées.
     document.documentElement.setAttribute("data-motion-ready", "");
-    const stops = [watchHotlink(), watchSections(), watchNavigation(), watchTilt(), watchBackground(), watchGlide(), watchPeek(), watchCursor()];
+    const stops = [watchHotlink(), watchSections(), watchIdle(), watchNavigation(), watchBackground(), watchPeek(), watchMouse()];
     return () => stops.forEach((stop) => stop());
   }, []);
   return (

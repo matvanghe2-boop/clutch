@@ -1,10 +1,12 @@
 /**
- * Ce qui mérite une notification, d'après l'instantané : le rappel avant un match, chaque manche
+ * Ce qui mérite une notification, d'après l'instantané : un prono qui manque, le rappel avant un match, chaque manche
  * pendant le direct, le résultat, une heure changée, la vie de l'équipe. Pur (pas d'envoi) : la synchro l'appelle
  * après chaque passe, et le journal `sent` dit ce qui est déjà parti.
  */
-import { competitionHref, isTeam, matchHref, type Oriented, recentFeed, statusOf, teamsOf, upcomingFeed } from "../derive";
+import { competitionHref, isTeam, matchHref, norm, type Oriented, recentFeed, statusOf, teamsOf, upcomingFeed } from "../derive";
 import { clock, dayKey, shortDay } from "../format";
+import { awaitingPick } from "../picks";
+import type { Predictions } from "../predictions";
 import { pairKey } from "../schedule";
 import type { Snapshot, TeamNews } from "../types";
 import type { PushPayload } from "./send";
@@ -25,6 +27,8 @@ export interface PushEvent {
 
 /** Le rappel part dans le quart d'heure qui précède : la synchro passe toutes les 5 minutes. */
 const BEFORE_S = 16 * 60;
+/** Le prono qui manque se rappelle une heure avant, avec de quoi ne pas rater la passe. Ensuite, c'est le rappel du match qui parle. */
+const PICK_S = 62 * 60;
 /** Un résultat ou une heure changée plus anciens ne valent plus une notification. */
 const FRESH_S = 6 * 3600;
 
@@ -50,7 +54,11 @@ export function teamNewsText(n: TeamNews, team: string): { title: string; body: 
 
 const name = (o: Oriented, side: "us" | "them") => (side === "us" ? (o.us.short ?? o.us.name) : (o.them?.short ?? o.them?.name ?? "?"));
 
-export function pushEvents(snap: Snapshot, now: number, sent: PushSent): PushEvent[] {
+/** Une affiche, dans un sens ou dans l'autre, quels que soient l'identifiant et l'heure du match. */
+const posterKey = (o: Pick<Oriented, "team">, them: { name: string; page?: string } | null) => `${o.team.game}:${[norm(o.team.page), norm(them?.page ?? them?.name)].sort().join("~")}`;
+
+/** `picks` : les pronos déjà faits. Absents (liste illisible), aucun rappel de prono ne part. */
+export function pushEvents(snap: Snapshot, now: number, sent: PushSent, picks?: Predictions): PushEvent[] {
   const out: PushEvent[] = [];
   const upcoming = upcomingFeed(snap);
   const teams = teamsOf(snap);
@@ -90,6 +98,35 @@ export function pushEvents(snap: Snapshot, now: number, sent: PushSent): PushEve
           out.push({ key, value, kind: "score", teamId: o.team.id, ...rivalOf(o), payload: { title: `${name(o, "us")} ${us}–${them} ${name(o, "them")}`, body: `${line}${where ? ` · ${where}` : ""}`, url, tag } });
         }
       }
+    }
+  }
+
+  // Un prono manque, une heure avant. Une seule fois par affiche, tant qu'elle n'a pas été jouée : ni un identifiant
+  // refait ni une heure déplacée ne le relancent, une revanche si.
+  if (picks) {
+    const seen = new Set<string>();
+    for (const o of awaitingPick(snap, picks, now, PICK_S)) {
+      const m = o.match;
+      if (m.timestamp === undefined || m.timeTbd || m.timestamp - now <= BEFORE_S) continue;
+      const poster = posterKey(o, o.them);
+      const key = `prono:${poster}`;
+      const last = sent[key] && Date.parse(sent[key].at) / 1000;
+      const replay = last && recentFeed(snap).some((r) => r.timestamp > last && posterKey(r, r.opponent) === poster);
+      if (seen.has(key) || (last && !replay)) continue;
+      seen.add(key);
+      const min = Math.round((m.timestamp - now) / 60);
+      out.push({
+        key,
+        kind: "before",
+        teamId: o.team.id,
+        ...rivalOf(o),
+        payload: {
+          title: `Ton prono manque : ${name(o, "us")} – ${name(o, "them")}`,
+          body: `Début à ${clock(m.timestamp)}, dans ${min >= 58 ? "une heure" : `${min} min`}.`,
+          url: `${matchHref(m)}#pronostic`,
+          tag: `match:${pairKey(o) ?? m.id}`,
+        },
+      });
     }
   }
 
@@ -143,7 +180,10 @@ export function pushEvents(snap: Snapshot, now: number, sent: PushSent): PushEve
   return out;
 }
 
-/** Le journal sans ce qui a plus de trois jours. */
+/**
+ * Le journal, allégé : trois jours suffisent, sauf pour le rappel d'un prono. Un match reporté garde son affiche
+ * mais change d'identifiant et d'heure : on se souvient un mois de l'avoir déjà rappelé.
+ */
 export function pruneSent(sent: PushSent, now: number): PushSent {
-  return Object.fromEntries(Object.entries(sent).filter(([, v]) => now - Date.parse(v.at) / 1000 < 3 * 86400));
+  return Object.fromEntries(Object.entries(sent).filter(([key, v]) => now - Date.parse(v.at) / 1000 < (key.startsWith("prono:") ? 30 : 3) * 86400));
 }

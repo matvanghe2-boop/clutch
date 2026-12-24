@@ -1,0 +1,44 @@
+/* Le pronostic (components/ScorePicker.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.picker-figure {
+  font-size: clamp(3rem, 9vw, 4.5rem);
+}
+.prono-stamp {
+  position: absolute;
+  z-index: 2;
+  right: 1rem;
+  top: 0.75rem;
+  border: 3px solid var(--color-win);
+  border-radius: 6px;
+  padding: 0.1rem 0.7rem;
+  font-size: 1.5rem;
+  color: var(--color-win);
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* Le tampon du pronostic. */
+  @keyframes stamp-in {
+    0% {
+      opacity: 0;
+      transform: rotate(-7deg) scale(2.8);
+    }
+    22% {
+      opacity: 1;
+      transform: rotate(-7deg) scale(1);
+    }
+    75% {
+      opacity: 1;
+      transform: rotate(-7deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(-7deg) scale(1);
+    }
+  }
+  .prono-stamp {
+    animation: stamp-in 2.6s var(--ease-out-strong) forwards;
+  }
+}

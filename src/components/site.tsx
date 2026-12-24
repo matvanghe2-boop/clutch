@@ -19,7 +19,7 @@ import { ScoreToast } from "./ScoreToast";
 import { NavIndicator, NavLink } from "./Motion";
 import { InstallButton } from "./Pwa";
 import { TeamsMenu } from "./TeamsMenu";
-import { Logo } from "./ui";
+import { Logo } from "./Logo";
 
 /**
  * Le fil d'information sous l'en-tête : ce qui se joue, ce qui vient, ce qui s'est joué.

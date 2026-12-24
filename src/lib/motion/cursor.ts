@@ -1,9 +1,13 @@
+import { chase, frames } from "./clock";
 import { fxLayer, quiet, sober } from "./fx";
 
 /**
  * Le curseur de visée, à la souris seulement : un point qui suit exactement la souris, et un
  * réticule qui le rattrape en douceur. Sur un lien ou un bouton, le réticule se verrouille : il
  * encadre l'élément, à sa couleur. Les champs de saisie gardent le curseur habituel.
+ *
+ * Une fois le réticule posé, plus rien ne tourne : il ne repart que si la souris bouge, si la page
+ * défile ou si l'élément encadré a pu changer de place.
  */
 const TARGETS = 'a[href], button:not([disabled]), [role="tab"], summary, label, select, input[type="range"], [data-tab-go]';
 
@@ -29,11 +33,10 @@ export function watchCursor(): () => void {
   const now = { x: -100, y: -100, w: 34, h: 34 };
   const aim = { x: -100, y: -100, w: 34, h: 34 };
   let locked: Element | null = null;
-  let frame = 0;
   let visible = false;
 
-  const loop = () => {
-    frame = requestAnimationFrame(loop);
+  const loop = frames(() => {
+    if (!visible) return false;
     if (locked && !locked.isConnected) locked = null;
     if (locked) {
       const r = locked.getBoundingClientRect();
@@ -47,16 +50,16 @@ export function watchCursor(): () => void {
       aim.w = 34;
       aim.h = 34;
     }
-    const k = locked ? 0.3 : 0.2;
-    now.x += (aim.x - now.x) * k;
-    now.y += (aim.y - now.y) * k;
-    now.w += (aim.w - now.w) * k;
-    now.h += (aim.h - now.h) * k;
+    const moving = chase(now, aim, locked ? 0.3 : 0.2);
     ring.style.transform = `translate(${now.x}px, ${now.y}px)`;
     ring.style.width = `${now.w}px`;
     ring.style.height = `${now.h}px`;
+    return moving;
+  });
+  /** L'élément encadré a pu bouger sans que la souris bouge : défilement, fin d'une animation, page remplacée. */
+  const nudge = () => {
+    if (locked) loop.wake();
   };
-  frame = requestAnimationFrame(loop);
 
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -77,6 +80,7 @@ export function watchCursor(): () => void {
       ring.toggleAttribute("data-lock", Boolean(target));
       if (target) ring.style.setProperty("--c", getComputedStyle(target).getPropertyValue("--accent") || "#fff");
     }
+    loop.wake();
   };
   const down = () => ring.setAttribute("data-press", "");
   const up = () => ring.removeAttribute("data-press");
@@ -93,8 +97,19 @@ export function watchCursor(): () => void {
   addEventListener("pointerdown", down, { passive: true });
   addEventListener("pointerup", up, { passive: true });
   document.addEventListener("mouseout", out);
+  addEventListener("scroll", nudge, { passive: true, capture: true });
+  addEventListener("resize", nudge);
+  document.addEventListener("transitionend", nudge, true);
+  document.addEventListener("animationend", nudge, true);
+  const mo = new MutationObserver(nudge);
+  mo.observe(document.body, { childList: true, subtree: true });
   return () => {
-    cancelAnimationFrame(frame);
+    loop.stop();
+    mo.disconnect();
+    removeEventListener("scroll", nudge, { capture: true });
+    removeEventListener("resize", nudge);
+    document.removeEventListener("transitionend", nudge, true);
+    document.removeEventListener("animationend", nudge, true);
     removeEventListener("pointermove", move);
     removeEventListener("pointerdown", down);
     removeEventListener("pointerup", up);

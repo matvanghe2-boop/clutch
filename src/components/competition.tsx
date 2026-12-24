@@ -5,11 +5,15 @@ import { matchMorph } from "@/lib/morph-attrs";
 import { matchStreams } from "@/lib/streams";
 import { clock, dayKey, dayLabel, shortDate, shortDay } from "@/lib/format";
 import { bracketLayout } from "@/lib/bracket";
+import { NO_ROUTE, type Route, routeOf, winnerOf } from "@/lib/title-path";
 import type { BracketNode, BracketSection, Match, Matchlist, StandingRow, StandingTable, SwissRound, TeamRef } from "@/lib/types";
 import { BracketCamera } from "./Camera";
 import { BracketZoom } from "./BracketZoom";
 import { BracketHover } from "./Motion";
-import { cn, LiveBadge, Logo, StreamLinks } from "./ui";
+import { Logo } from "./Logo";
+import { StreamLinks } from "./StreamLinks";
+import { cn, LiveBadge } from "./ui";
+import "@/styles/bracket.css";
 
 const tint = "bg-[color-mix(in_srgb,var(--accent)_11%,transparent)]";
 
@@ -194,10 +198,6 @@ const COLUMN_REM = 14 + 1.75;
 /** Le parcours qu'une liaison porte : celui de mon équipe, ou celui du vainqueur final. */
 type Heat = "ours" | "gold";
 
-function winnerOf(m: Match | null): TeamRef | null {
-  return m?.winner ? m.opponents[m.winner - 1] : null;
-}
-
 const sameTeam = (a: TeamRef | null, b: TeamRef | null) => Boolean(a && b && (a.page ?? a.name) === (b.page ?? b.name));
 
 /** Le vainqueur de ce match continue-t-il un parcours à éclairer ? */
@@ -207,32 +207,6 @@ function heatOf(m: Match | null, team: FollowedTeam, champion: TeamRef | null): 
   if (isTeam(w, team)) return "ours";
   return sameTeam(w, champion) ? "gold" : undefined;
 }
-
-/**
- * La route qui reste à mon équipe dans cet arbre : le match où elle en est (`current`), puis
- * chaque match jusqu'à la finale. Vide si elle y est éliminée ou n'y joue pas.
- */
-interface Route {
-  current: BracketNode | null;
-  ahead: Set<BracketNode>;
-}
-
-function routeOf(root: BracketNode, team: FollowedTeam): Route {
-  let best: { node: BracketNode; trail: BracketNode[] } | null = null;
-  const walk = (node: BracketNode, trail: BracketNode[]) => {
-    // Le plus haut match où elle apparaît : c'est là qu'elle en est.
-    if (node.match?.opponents.some((o) => isTeam(o, team)) && (!best || trail.length < best.trail.length)) best = { node, trail };
-    for (const c of node.children) walk(c, [node, ...trail]);
-  };
-  walk(root, []);
-  const found = best as { node: BracketNode; trail: BracketNode[] } | null;
-  if (!found) return { current: null, ahead: new Set() };
-  const w = winnerOf(found.node.match);
-  if (w && !isTeam(w, team)) return { current: null, ahead: new Set() };
-  return { current: found.node, ahead: new Set(found.trail) };
-}
-
-const NO_ROUTE: Route = { current: null, ahead: new Set() };
 
 /** Le tour d'un match, en partant de la gauche : c'est lui qui règle la cascade et la lumière. */
 function columnOf(node: BracketNode): number {

@@ -7,7 +7,8 @@ import type { Suggestion } from "@/lib/catalogue";
 import { syncPushFollow } from "@/lib/push-follow";
 import type { GameId } from "@/lib/types";
 import { Tick } from "./FollowPicker";
-import { Logo } from "./ui";
+import { LogoImage } from "./ui";
+import "@/styles/follow.css";
 
 /** Le début de la liste ; la suite s'ouvre d'un clic. */
 const FIRST = 18;
@@ -139,7 +140,7 @@ export function TeamPicker({ suggestions, count, saved }: { suggestions: Record<
       <div className="follow-grid" role="group" aria-label={`Équipes de ${GAMES[game].label}`}>
         {visible.map((s) => (
           <button key={s.page} type="button" role="checkbox" aria-checked={picked(s.page)} className="team-tile" onClick={() => toggle(s)}>
-            <Logo team={{ name: s.name, logo: s.logo }} size={30} />
+            <LogoImage team={{ name: s.name, logo: s.logo }} size={30} />
             <span className="min-w-0 flex-1 text-left">
               <b className="team-tile-name">{s.name}</b>
               {s.region && <span className="block truncate text-xs">{s.region}</span>}
@@ -189,7 +190,7 @@ export function TeamPicker({ suggestions, count, saved }: { suggestions: Record<
             {picks.map((p) => (
               <li key={keyOf(p.game, p.page)} data-game={p.game}>
                 <button type="button" className="picker-chip" onClick={() => setPicks(picks.filter((x) => x !== p))} aria-label={`Ne plus ajouter ${p.name}`}>
-                  <Logo team={{ name: p.name, logo: p.logo }} size={18} />
+                  <LogoImage team={{ name: p.name, logo: p.logo }} size={18} />
                   <span className="truncate">{p.name}</span>
                   <span aria-hidden className="text-faint">×</span>
                 </button>

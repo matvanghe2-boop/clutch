@@ -262,6 +262,8 @@ export interface Snapshot {
    * (« équipe:adversaire ») : voir src/lib/schedule.ts.
    */
   moves?: Record<string, ScheduleMove>;
+  /** Adversaires longtemps « à déterminer », par affiche, et quand on les a connus : voir src/lib/schedule.ts. */
+  drawn?: Record<string, { at: string }>;
   /**
    * Photos des joueurs (effectifs suivis et adversaires de la semaine), clé « wiki:page ».
    * Elles ne s'affichent que sur le navigateur déverrouillé : voir src/lib/photos.ts.

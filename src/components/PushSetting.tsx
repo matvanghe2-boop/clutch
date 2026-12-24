@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { VAPID_PUBLIC_KEY } from "@/config/push";
+import "@/styles/push.css";
 
 type Prefs = { before: boolean; score: boolean; result: boolean; schedule: boolean; team: boolean };
 type State = "checking" | "locked" | "install-first" | "unsupported" | "no-sw" | "denied" | "off" | "on";
 
 const CHOICES: { key: keyof Prefs; label: string; detail: string }[] = [
-  { key: "before", label: "Avant le match", detail: "un quart d'heure avant le début" },
+  { key: "before", label: "Avant le match", detail: "un quart d'heure avant, et une heure avant si ton prono manque" },
   { key: "score", label: "Chaque manche", detail: "pendant le direct" },
   { key: "result", label: "Le résultat", detail: "victoire ou défaite, à la fin" },
   { key: "schedule", label: "Heure changée", detail: "quand Liquipedia déplace un match" },

@@ -17,7 +17,8 @@ const OWN: Record<string, TeamColors> = {
   "Team Vitality": { a: "#ffe233", b: "#f5a300" },
 };
 
-type Entry = { a?: string; b?: string; w?: number };
+/** `w` et `s` : les largeurs, grande et petite, que Liquipedia a vraiment pour ce logo (toute autre répond 404). */
+type Entry = { a?: string; b?: string; w?: number; s?: number };
 const LOGOS = table as Record<string, Entry>;
 
 type Ref = Pick<TeamRef, "name" | "page" | "logo"> | null | undefined;
@@ -35,6 +36,13 @@ export function largeLogo(team: Ref): string | undefined {
   if (!team?.logo) return undefined;
   const width = LOGOS[logoFile(team.logo)]?.w;
   return width ? resizedLogo(team.logo, width) : team.logo;
+}
+
+/** Une version légère du logo pour les listes : 80 px au plus. Un logo pas encore relevé reste tel quel. */
+export function smallLogo(team: Ref): string | undefined {
+  if (!team?.logo) return undefined;
+  const width = LOGOS[logoFile(team.logo)]?.s;
+  return width && Number(team.logo.match(/\/(\d+)px-[^/]+$/)?.[1]) > width ? resizedLogo(team.logo, width) : team.logo;
 }
 
 /** Donne au conteneur la couleur de l'équipe : titres, barres et courbes la prennent d'eux-mêmes. */

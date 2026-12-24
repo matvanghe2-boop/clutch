@@ -1,5 +1,7 @@
 "use client";
 
+import "@/styles/flip.css";
+
 const quiet = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** La carte pivote d'un quart de tour, change de face au moment où on la voit par la tranche, et revient. */

@@ -299,8 +299,31 @@ function twinMatch(snap: Snapshot, past: PastMatch): Match | undefined {
   return undefined;
 }
 
+/** L'historique de chaque équipe déjà calculé, par page affichée. */
+const BOOKS = new WeakMap<Snapshot, Map<string, PastMatch[]>>();
+
+/**
+ * L'instantané tel qu'une page le lit : l'historique d'une équipe n'y est calculé qu'une fois, même
+ * demandé par dix matchs. À réserver à la lecture : la synchro modifie le sien sur place, et compare
+ * l'avant et l'après.
+ */
+export function forReading(snap: Snapshot): Snapshot {
+  const page = { ...snap };
+  BOOKS.set(page, new Map());
+  return page;
+}
+
 /** Tous les résultats connus d'une équipe : historique accumulé et derniers résultats, sans doublon. */
 export function historyOf(snap: Snapshot, team: FollowedTeam): PastMatch[] {
+  const book = BOOKS.get(snap);
+  if (!book) return computeHistory(snap, team);
+  let known = book.get(team.id);
+  if (!known) book.set(team.id, (known = computeHistory(snap, team)));
+  // Une copie : chacun peut trier ou couper la sienne.
+  return [...known];
+}
+
+function computeHistory(snap: Snapshot, team: FollowedTeam): PastMatch[] {
   const all = [...(snap.teams[team.id]?.recent ?? []), ...(snap.history?.[team.id] ?? [])];
   const out: PastMatch[] = freshResults(snap, team);
   for (const r of all) {

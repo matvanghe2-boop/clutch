@@ -1,0 +1,20 @@
+/* « Ce soir » quand une seule de mes équipes joue (app/ce-soir/page.tsx) : la page prend ses couleurs. */
+
+.tonight-solo {
+  position: relative;
+}
+.tonight-solo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -7rem -6rem auto;
+  height: 26rem;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 22% 45%, color-mix(in srgb, var(--accent) 30%, transparent), transparent),
+    radial-gradient(closest-side at 72% 40%, color-mix(in srgb, var(--accent-2, var(--accent)) 16%, transparent), transparent);
+}
+/* Plus précis que la couleur de l'équipe favorite (`html[data-fav] .brand-text`) : ce soir, c'est elle qui joue. */
+.tonight-solo h1.brand-text.display {
+  background-image: linear-gradient(95deg, #fff 12%, var(--accent) 52%, var(--accent-2, var(--accent)));
+}

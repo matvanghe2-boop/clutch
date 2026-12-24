@@ -6,7 +6,8 @@ import { FormChips } from "@/components/form";
 import { FollowBar } from "@/components/FollowBar";
 import { Pills } from "@/components/Pills";
 import { SinceVisit } from "@/components/SinceVisit";
-import { Empty, Logo, ResultBadge, SectionTitle } from "@/components/ui";
+import { Logo } from "@/components/Logo";
+import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
 import { formOf, type HeadToHead, headToHead, historyOf, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { ORDER_COOKIE, parseOrder } from "@/lib/home-order";
 import { cookies } from "next/headers";
@@ -53,11 +54,11 @@ function RowBack({ snap, o, h2h }: { snap: Snapshot; o: Oriented; h2h: HeadToHea
       <div className="row-back-forms">
         <span className="flex items-center gap-2">
           <Logo team={o.us} size={18} />
-          {usForm.last.length ? <FormChips form={usForm} size="sm" /> : <span className="text-xs text-faint">forme inconnue</span>}
+          {usForm.last.length ? <FormChips form={usForm} size="sm" team={o.us} /> : <span className="text-xs text-faint">forme inconnue</span>}
         </span>
         <span className="flex items-center gap-2">
           <Logo team={o.them} size={18} />
-          {themForm?.last.length ? <FormChips form={themForm} size="sm" /> : <span className="text-xs text-faint">forme inconnue</span>}
+          {themForm?.last.length ? <FormChips form={themForm} size="sm" team={o.them} /> : <span className="text-xs text-faint">forme inconnue</span>}
         </span>
       </div>
     </div>

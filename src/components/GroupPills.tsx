@@ -4,6 +4,7 @@ import Link from "next/link";
 import { activeGroup, membersOf, offFor, selected, type TeamGroup } from "@/lib/follow-view";
 import { cn } from "./ui";
 import { useFollow } from "./useFollow";
+import "@/styles/groups.css";
 
 /** Sur l'accueil : passer d'un groupe d'équipes à l'autre d'un clic, ou revenir à toutes. */
 export function GroupPills({ teams, off: saved, groups }: { teams: { id: string }[]; off: string[]; groups: TeamGroup[] }) {

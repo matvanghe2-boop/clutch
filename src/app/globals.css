@@ -8,7 +8,8 @@
   --color-line: #242a37;
   --color-ink: #eef1f6;
   --color-dim: #a0a9bb;
-  --color-faint: #6a7386;
+  /* Au moins 4,5:1 sur le fond et tous les panneaux (tests/perf-css.test.ts) : ne pas l'assombrir. */
+  --color-faint: #808a9e;
 
   --color-rl: #4c8dff;
   --color-cs: #f4a62a;
@@ -349,6 +350,13 @@ body:has(.page-enter > [data-game="valorant"]) .ambient {
     background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.5) 12%, transparent 30% 70%, rgb(255 255 255 / 0.5) 88%, #fff);
   }
 
+  /* Au téléphone, le nom de la compétition a sa ligne : la couture ne brille qu'en dessous. */
+  @media (max-width: 639px) {
+    .arena:has(.arena-event) .arena-seam::before {
+      background: linear-gradient(180deg, transparent 14%, rgb(255 255 255 / 0.6) 19%, transparent 36% 70%, rgb(255 255 255 / 0.5) 88%, #fff);
+    }
+  }
+
   /* Chaque logo éclaire son côté de la scène de ses propres couleurs. */
   .backlight {
     position: absolute;
@@ -657,12 +665,23 @@ body:has(.page-enter > [data-game="valorant"]) .ambient {
     animation: ring-spin 2.8s linear infinite;
   }
 
+  /* Le halo est dessiné une fois ; seule son opacité respire. */
   @keyframes live-breathe {
     50% {
-      box-shadow: 0 0 22px 2px rgb(255 59 92 / 0.55);
+      opacity: 1;
     }
   }
   .live-pill {
+    position: relative;
+  }
+  .live-pill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 22px 2px rgb(255 59 92 / 0.55);
+    opacity: 0;
+    pointer-events: none;
     animation: live-breathe 1.8s ease-in-out infinite;
   }
 
@@ -768,6 +787,17 @@ body:has(.page-enter > [data-game="valorant"]) .ambient {
   html.motion main section:not([data-in]) .reveal-line {
     transform: scaleX(0);
   }
+}
+
+/* Hors de l'écran, tout ce qui boucle s'arrête (lib/motion/idle.ts). Le tableau collé, lui, reste
+   visible quand sa scène ne l'est plus. */
+[data-idle]:not(.dock *),
+[data-idle]::before,
+[data-idle]::after,
+[data-idle] *:not(.dock, .dock *),
+[data-idle] *:not(.dock, .dock *)::before,
+[data-idle] *:not(.dock, .dock *)::after {
+  animation-play-state: paused !important;
 }
 
 /* Sans animation, le fil de résultats se fait défiler à la main. */

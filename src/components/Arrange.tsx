@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { ORDER_COOKIE } from "@/lib/home-order";
+import "@/styles/arrange.css";
 
 export interface Block {
   id: string;

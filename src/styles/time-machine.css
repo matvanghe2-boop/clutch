@@ -1,0 +1,141 @@
+/* Remonter le temps (components/TimeMachine.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.tm {
+  padding: 1rem 1.1rem 1.1rem;
+}
+.tm-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.tm-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  color: var(--accent);
+  transition: background-color 0.2s;
+}
+.tm-play:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.tm-play svg {
+  width: 1rem;
+  height: 1rem;
+}
+.tm-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin: 1.1rem 0 1rem;
+}
+@media (min-width: 640px) {
+  .tm-figures {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: space-between;
+  }
+}
+.tm-recent {
+  display: flex;
+  gap: 0.25rem;
+}
+.tm-chip {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 0.8rem;
+}
+.tm-chip.tm-win {
+  color: var(--color-win);
+  background: rgb(61 220 151 / 0.15);
+}
+.tm-chip.tm-loss {
+  color: var(--color-loss);
+  background: rgb(255 107 107 / 0.15);
+}
+.tm-chip.tm-draw {
+  color: var(--color-dim);
+  background: var(--color-panel-2);
+}
+.tm-track {
+  position: relative;
+  height: 48px;
+  cursor: pointer;
+  touch-action: none;
+  border-bottom: 1px solid var(--color-line);
+}
+.tm-tick {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px 1px 0 0;
+  opacity: 0.22;
+  transition: opacity 0.15s;
+}
+.tm-tick.tm-win {
+  height: 78%;
+  background: var(--color-win);
+}
+.tm-tick.tm-loss {
+  height: 38%;
+  background: var(--color-loss);
+}
+.tm-tick.tm-draw {
+  height: 55%;
+  background: var(--color-dim);
+}
+.tm-tick[data-past] {
+  opacity: 0.95;
+}
+.tm-head-line {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  pointer-events: none;
+}
+.tm-head-line::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.tm-range {
+  width: 100%;
+  margin-top: 0.75rem;
+  accent-color: var(--accent);
+}
+.tm-match {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.tm-match img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}

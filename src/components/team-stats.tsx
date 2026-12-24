@@ -7,7 +7,9 @@ import { byMap, byPeriod, byTier, formCurve, gamesSummary, type MapTally, record
 import type { FormerPlayer, GameId, MapSample, Palmares, RankingRow, TeamAward, TeamInfo, TeamRef } from "@/lib/types";
 import { FormCurve } from "./FormCurve";
 import { FriseScroller } from "./FriseScroller";
-import { cn, Logo, Num, SectionTitle } from "./ui";
+import { Logo } from "./Logo";
+import { cn, Num, SectionTitle } from "./ui";
+import "@/styles/team-stats.css";
 
 const percent = (r: number) => `${Math.round(r * 100)} %`;
 

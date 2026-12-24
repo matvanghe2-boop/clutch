@@ -4,6 +4,7 @@
  */
 import { teamsOf } from "../derive";
 import { selected } from "../follow-view";
+import { storedPredictions } from "../prediction-store";
 import type { Snapshot } from "../types";
 import { pruneSent, type PushEvent, pushEvents } from "./events";
 import { pushReady, sendPush } from "./send";
@@ -18,8 +19,9 @@ export function wants(sub: Pick<PushSub, "prefs" | "off">, e: Pick<PushEvent, "k
 
 export async function notifyFromSnapshot(snap: Snapshot, now = Date.now() / 1000): Promise<string> {
   if (!pushReady()) return "pas de clé VAPID";
-  const [subs, journal] = await Promise.all([loadSubs(), loadSent()]);
-  const events = pushEvents(snap, now, journal);
+  // Pronos illisibles (base en panne) : on se tait sur eux, plutôt que de réclamer un prono déjà fait.
+  const [subs, journal, picks] = await Promise.all([loadSubs(), loadSent(), storedPredictions().catch(() => undefined)]);
+  const events = pushEvents(snap, now, journal, picks);
   const at = new Date(now * 1000).toISOString();
   const sent = pruneSent(journal, now);
   // La toute première fois, on note sans rien envoyer : pas de rafale de vieux résultats.

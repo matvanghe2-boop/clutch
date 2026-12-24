@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { GAMES } from "@/config/follow";
-import { accentOf, duelVars, largeLogo } from "@/lib/team-colors";
+import { accentOf, duelVars, largeLogo, smallLogo } from "@/lib/team-colors";
 import type { GameId, TeamRef } from "@/lib/types";
 import { ArenaCollapse, ArenaDock } from "./Dock";
-import { cn, Logo } from "./ui";
+import { Logo } from "./Logo";
+import { cn, GameTag, LiveBadge } from "./ui";
+import "@/styles/versus.css";
 
-/** Un logo flou, derrière la scène : chaque équipe éclaire son côté de ses propres couleurs. */
+/** Un logo flou, derrière la scène : chaque équipe éclaire son côté de ses propres couleurs. Flou : la petite version suffit. */
 function Backlight({ team, side }: { team: TeamRef | null; side: "left" | "right" }) {
   if (!team?.logo) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- décor : le logo de Liquipedia, sans proxy
-    <img src={team.logo} alt="" aria-hidden referrerPolicy="no-referrer" className="backlight" style={side === "left" ? { left: "-4%" } : { right: "-4%" }} />
+    <img src={smallLogo(team)} alt="" aria-hidden referrerPolicy="no-referrer" className="backlight" style={side === "left" ? { left: "-4%" } : { right: "-4%" }} />
   );
 }
 
@@ -52,6 +54,24 @@ function Poster({ us, them }: { us: TeamRef | null; them: TeamRef | null }) {
       {row(us, "poster-a")}
       {row(them, "poster-b")}
     </span>
+  );
+}
+
+/** Le haut de la scène : le jeu, la compétition, l'état. Au téléphone, la compétition a sa propre ligne, entière. */
+export function ArenaTop({ game, name, href, live, state }: { game: GameId; name?: string; href?: string; live: boolean; state: string }) {
+  const cls = "arena-event order-last basis-full text-sm text-dim sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0 sm:truncate sm:text-xs";
+  return (
+    <>
+      <GameTag game={game} />
+      {!name ? null : href ? (
+        <Link href={href} className={cn(cls, "hover:text-ink")}>
+          {name}
+        </Link>
+      ) : (
+        <span className={cls}>{name}</span>
+      )}
+      {live ? <LiveBadge className="ml-auto" /> : <span className="display ml-auto shrink-0 text-sm tracking-[0.14em] text-faint">{state}</span>}
+    </>
   );
 }
 
@@ -107,7 +127,7 @@ export function Versus({
       <span className="arena-seam" aria-hidden />
       <Poster us={us} them={them} />
       <div className="relative p-4 sm:p-7">
-        <div className="arena-top flex items-center justify-between gap-3 text-xs">{top}</div>
+        <div className="arena-top flex flex-wrap items-center gap-x-2 gap-y-2 text-xs sm:flex-nowrap">{top}</div>
         <div className="mt-6 grid grid-cols-2 items-center gap-x-3 gap-y-5 sm:mt-8 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-6">
           <Fighter team={us} href={usHref} side="left" dim={dimUs} lineup={lineups?.[0]} />
           <div className="arena-center col-span-2 row-start-2 text-center sm:col-span-1 sm:row-start-auto">{center}</div>
@@ -146,7 +166,7 @@ export function TeamHero({ team, game, children, aside }: { team: TeamRef; game:
       {team.logo && (
         <span className="arena-half" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element -- décor : le logo de Liquipedia, sans proxy */}
-          <img src={team.logo} alt="" referrerPolicy="no-referrer" className="backlight" style={{ left: "-8%", width: "60%" }} />
+          <img src={smallLogo(team)} alt="" referrerPolicy="no-referrer" className="backlight" style={{ left: "-8%", width: "60%" }} />
           {/* eslint-disable-next-line @next/next/no-img-element -- filigrane */}
           <img
             src={largeLogo(team)}

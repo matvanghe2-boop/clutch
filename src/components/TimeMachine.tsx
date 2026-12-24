@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import "@/styles/time-machine.css";
 
 export interface TimePoint {
   /** Date du match, en secondes. */

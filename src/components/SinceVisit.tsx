@@ -1,79 +1,124 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { matchHref, type PastMatch, recentFeed, upcomingFeed } from "@/lib/derive";
-import { clock, dayLabel, shortDay } from "@/lib/format";
+import { TIMEZONE } from "@/config/follow";
+import { type Change, changesOf } from "@/lib/changes";
+import { matchHref, type PastMatch } from "@/lib/derive";
+import { clock, shortDay } from "@/lib/format";
 import { loadView } from "@/lib/load-view";
-import { expectedLength, moveOf, pairKey } from "@/lib/schedule";
+import { AWAY_MIN_S, showSince } from "@/lib/since";
 import { accentOf } from "@/lib/team-colors";
+import type { TeamNews } from "@/lib/types";
 import { VISIT_COOKIE } from "@/lib/visit";
-import { VisitClose } from "./VisitClock";
-import { Logo } from "./ui";
+import { SinceMore, SinceSort, VisitClose } from "./SinceSort";
+import { Logo } from "./Logo";
+import "@/styles/since.css";
 
-/** En dessous, ce n'est pas une absence : on vient de quitter l'appli un instant. */
-const AWAY_MIN_S = 20 * 60;
-
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+const NEWS: Record<TeamNews["kind"], { label: string; tone: string }> = {
+  qualified: { label: "Qualifiée", tone: "good" },
+  eliminated: { label: "Éliminée", tone: "bad" },
+  registered: { label: "Inscrite", tone: "info" },
+  roster: { label: "Effectif", tone: "info" },
+};
 
 /**
- * « Depuis ta dernière visite » : en rouvrant le site, ce qui s'est passé pendant l'absence.
- * Les résultats des matchs qui ont fini depuis, et les horaires que Liquipedia a déplacés.
- * La date de la dernière visite est un cookie posé quand on quitte le site (VisitClock) :
- * le serveur compose la carte avec la page, rien ne saute à l'écran.
+ * « Ce qui a changé » : en rouvrant le site, ce qui s'est passé pendant l'absence, en une seule carte. Les
+ * résultats, les heures déplacées, les adversaires enfin connus, les qualifications.
+ *
+ * Le serveur envoie les derniers changements, cachés et datés, les mêmes à tout le monde : la page peut ainsi
+ * être commune (lib/common-page.ts). Le navigateur montre ceux d'après sa dernière visite, avant le premier
+ * affichage : rien ne saute à l'écran.
  */
 export async function SinceVisit({ now }: { now: number }) {
-  const since = Number((await cookies()).get(VISIT_COOKIE)?.value);
-  if (!Number.isFinite(since) || since <= 0 || now - since < AWAY_MIN_S) return null;
   const snap = await loadView();
+  const changes = changesOf(snap, now);
+  if (!changes.length) return null;
+  const results = changes.filter((c) => c.kind === "result");
+  const others = changes.filter((c) => c.kind !== "result");
+  const args = [VISIT_COOKIE, AWAY_MIN_S, TIMEZONE] as const;
 
-  // Un match fini depuis : commencé assez tard pour qu'on n'ait pas pu voir son résultat.
-  const missed = recentFeed(snap)
-    .filter((r) => r.timestamp + expectedLength() > since && r.timestamp < now)
-    .slice(0, 8);
-  const moved = upcomingFeed(snap)
-    .map((o) => ({ o, move: moveOf(snap, o) }))
-    .filter((x): x is { o: typeof x.o; move: NonNullable<typeof x.move> } => Boolean(x.move && Date.parse(x.move.at) / 1000 > since))
-    .slice(0, 4);
-  if (!missed.length && !moved.length) return null;
-
-  const wins = missed.filter((r) => r.result === "win").length;
-  const losses = missed.filter((r) => r.result === "loss").length;
-  const summary = [plural(missed.length, "match"), wins ? plural(wins, "victoire") : null, losses ? plural(losses, "défaite") : null, moved.length ? plural(moved.length, "horaire changé") : null]
-    .filter(Boolean)
-    .join(" · ");
-
+  // `suppressHydrationWarning` : le script ci-dessous a déjà retiré des `hidden` quand React arrive.
   return (
-    <section className="since panel" aria-label="Depuis ta dernière visite">
+    <section data-since hidden suppressHydrationWarning className="since panel" aria-label="Ce qui a changé depuis ta dernière visite">
       <div className="since-head">
         <div className="min-w-0">
-          <h2 className="display text-xl sm:text-2xl">Depuis ta dernière visite</h2>
+          <h2 data-since-title suppressHydrationWarning className="display text-xl sm:text-2xl">
+            Ce qui a changé
+          </h2>
+          {/* Jamais vide : le script y écrit, et React refuse un texte apparu là où il n'en attendait aucun. */}
           <p className="text-xs text-faint">
-            {dayLabel(since, now)} à {clock(since)} · {summary}
+            <span data-since-text suppressHydrationWarning>
+              Depuis ta dernière visite
+            </span>
+            <span data-since-count suppressHydrationWarning className="hidden sm:inline">
+              {" "}
+            </span>
           </p>
         </div>
         <VisitClose />
       </div>
-      {missed.length > 0 && (
-        <ul className="since-results">
-          {missed.map((r, i) => (
-            <li key={`${r.team.id}-${r.timestamp}`} style={{ ...accentOf({ name: r.team.page, page: r.team.page, logo: snap.teams[r.team.id]?.logo }), "--i": i } as React.CSSProperties}>
-              <Result r={r} logo={snap.teams[r.team.id]?.logo} />
+      {results.length > 0 && (
+        <ul hidden suppressHydrationWarning data-max={4} className="since-results">
+          {results.map(({ key, at, r }, i) => {
+            const logo = snap.teams[r.team.id]?.logo;
+            return (
+              <li key={key} hidden suppressHydrationWarning data-at={at} data-kind="result" data-result={r.result} style={{ ...accentOf({ name: r.team.page, page: r.team.page, logo }), "--i": i } as React.CSSProperties}>
+                <Result r={r} logo={logo} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <ul hidden suppressHydrationWarning data-max={3} className="since-moves">
+          {others.map((c) => (
+            <li key={c.key} hidden suppressHydrationWarning data-at={c.at} data-kind={c.kind}>
+              <Line c={c} now={now} />
             </li>
           ))}
         </ul>
       )}
-      {moved.length > 0 && (
-        <ul className="since-moves">
-          {moved.map(({ o, move }) => (
-            <li key={pairKey(o) ?? o.match.id}>
-              <Link href={matchHref(o.match)} className="hover:text-ink">
-                <span className="note-tag note-moved">Heure changée</span> {o.us.short ?? o.us.name} – {o.them?.short ?? o.them?.name} :{" "}
-                <s className="text-faint">{clock(move.from)}</s> → <b className="text-ink">{shortDay(move.to, now)} {clock(move.to)}</b>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SinceMore />
+      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${showSince.toString()})(${args.map((a) => JSON.stringify(a)).join(",")})` }} />
+      <SinceSort args={[...args]} at={now} />
     </section>
+  );
+}
+
+const short = (t: { short?: string; name: string } | null) => t?.short ?? t?.name ?? "?";
+
+/** Un changement, en une ligne : ce que c'est, puis les faits. */
+function Line({ c, now }: { c: Exclude<Change, { kind: "result" }>; now: number }) {
+  if (c.kind === "news")
+    return (
+      <Link href={c.href} className="since-line">
+        <span className="since-tag" data-tone={NEWS[c.news].tone}>
+          {NEWS[c.news].label}
+        </span>
+        <span>
+          <b className="text-ink">{c.title}</b> {c.body && <span className="text-faint">· {c.body}</span>}
+        </span>
+      </Link>
+    );
+  const { o } = c;
+  const when = o.match.timestamp !== undefined && `${shortDay(o.match.timestamp, now)}${o.match.timeTbd ? "" : ` à ${clock(o.match.timestamp)}`}`;
+  return (
+    <Link href={matchHref(o.match)} className="since-line">
+      <span className="since-tag" data-tone={c.kind === "moved" ? "time" : "new"}>
+        {c.kind === "moved" ? "Heure changée" : "Adversaire connu"}
+      </span>
+      {c.kind === "moved" ? (
+        <span>
+          {short(o.us)} – {short(o.them)} : <s className="text-faint">{clock(c.move.from)}</s> →{" "}
+          <b className="text-ink">
+            {shortDay(c.move.to, now)} {clock(c.move.to)}
+          </b>
+        </span>
+      ) : (
+        <span>
+          {short(o.us)} jouera contre <b className="text-ink">{short(o.them)}</b>
+          {when && <span className="text-faint"> · {when}</span>}
+        </span>
+      )}
+    </Link>
   );
 }
 

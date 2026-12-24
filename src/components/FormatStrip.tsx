@@ -1,5 +1,6 @@
 import { type FormatKind, stageFormat } from "@/lib/format-kind";
 import type { Stage } from "@/lib/types";
+import "@/styles/format.css";
 
 /**
  * Le format de la compétition en un coup d'œil : une vignette animée par phase (ronde suisse,

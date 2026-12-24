@@ -1,0 +1,145 @@
+/* Le format de la compétition (components/FormatStrip.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.fmt-steps {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+}
+.fmt-steps > li {
+  position: relative;
+  flex: 1 0 15rem;
+}
+.fmt-steps > li + li::before {
+  content: "";
+  position: absolute;
+  left: -0.62rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-top: 2px solid var(--color-faint);
+  border-right: 2px solid var(--color-faint);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.fmt-step {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), var(--color-panel);
+  padding: 0.7rem 0.9rem;
+  transition: border-color 0.2s, transform 0.3s var(--ease-spring);
+}
+.fmt-step:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--color-line));
+  transform: translateY(-2px);
+}
+.fmt-fig {
+  width: 6.2rem;
+  height: 3.1rem;
+  flex: none;
+  overflow: visible;
+}
+.fmt-draw {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 70%, var(--color-faint));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fmt-lower {
+  stroke-dasharray: 4 4;
+  stroke: var(--color-faint);
+}
+.fmt-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: var(--color-panel);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.fmt-gold {
+  fill: #f6c453;
+  stroke: #f6c453;
+}
+.fmt-dot {
+  fill: #fff;
+  filter: drop-shadow(0 0 4px var(--accent));
+  offset-rotate: 0deg;
+  opacity: 0;
+}
+.fmt-bar {
+  fill: rgb(255 255 255 / 0.1);
+}
+.fmt-up {
+  fill: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fmt-row {
+    from {
+      transform: translateX(-12px);
+      opacity: 0;
+    }
+  }
+  @keyframes fmt-run {
+    0% {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    80% {
+      offset-distance: 100%;
+      opacity: 1;
+    }
+    100% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+  }
+  @keyframes fmt-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes fmt-draw-lower {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fmt-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  html.motion .fmt-draw {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 260;
+    animation: fmt-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    animation-delay: calc(var(--i, 0) * 0.25s + var(--n, 0) * 0.12s);
+  }
+  html.motion .fmt-lower {
+    stroke-dasharray: 4 4;
+    stroke-dashoffset: 0;
+    animation-name: fmt-draw-lower;
+  }
+  html.motion .fmt-node {
+    animation: fmt-pop 0.5s var(--ease-spring) both;
+    animation-delay: calc(var(--i, 0) * 0.25s + 0.5s + var(--n, 0) * 0.1s);
+  }
+  html.motion .fmt-dot {
+    animation: fmt-run 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 0.25s + 1.4s);
+  }
+  html.motion .fmt-row {
+    animation: fmt-row 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 0.25s + var(--n, 0) * 0.09s);
+  }
+}

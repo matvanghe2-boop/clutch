@@ -15,6 +15,7 @@ import { saveTeamConfig } from "@/lib/sync/team-config";
 import { findMatch, matchHref, norm, statusOf } from "@/lib/derive";
 import { loadSnapshot } from "@/lib/load-snapshot";
 import { savePrediction } from "@/lib/prediction-store";
+import { CHANNEL_COOKIE, parseChannel } from "@/lib/streams";
 import { validScore } from "@/lib/predictions";
 import type { GameId } from "@/lib/types";
 
@@ -199,6 +200,11 @@ export async function setFollow(off: string[], only?: string[]) {
   const strings = (list: unknown) => (Array.isArray(list) ? list.map(String) : []);
   const ids = only ? known.filter((id) => !strings(only).includes(id)) : known.filter((id) => strings(off).includes(id));
   await setPreference(OFF_COOKIE, ids.length < known.length ? formatIds(ids) : "");
+}
+
+/** La chaîne préférée de cet appareil ; sans valeur, plus aucune. */
+export async function setChannel(channel?: string) {
+  await setPreference(CHANNEL_COOKIE, parseChannel(String(channel ?? "")) ?? "");
 }
 
 /** Crée un groupe, ou remplace celui du même nom. */

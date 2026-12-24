@@ -1,0 +1,404 @@
+/* Mon suivi, ajout d'équipes (components/FollowPicker.tsx, TeamPicker.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.follow,
+.picker {
+  display: grid;
+  /* minmax(0) : un nom d'équipe trop long se coupe au lieu d'élargir la page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.1rem;
+}
+.follow-head {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.follow-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: var(--color-dim);
+}
+.follow-count b {
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--color-ink);
+}
+.follow-all,
+.follow-game-all {
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--color-dim);
+  transition: color 0.2s, background 0.2s;
+}
+.follow-all:hover,
+.follow-game-all:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-ink);
+}
+.follow-game-all:disabled {
+  opacity: 0.35;
+}
+/* Les jeux se rangent côte à côte selon leur nombre d'équipes : une seule par jeu ne prend pas toute la largeur. */
+.follow-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem 1.25rem;
+}
+.follow-game {
+  min-width: 0;
+  flex: var(--n, 1) 1 min(100%, calc(var(--n, 1) * 13.5rem));
+}
+.follow-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 1rem;
+}
+.follow-groups > .follow-game-name {
+  margin: 0;
+  color: var(--color-ink);
+}
+.follow-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.75rem), 1fr));
+}
+@media (min-width: 640px) {
+  .follow-grid {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+}
+
+/* Une équipe à cocher : éteinte, elle perd sa couleur ; cochée, elle prend celle de son jeu. */
+.team-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 3.4rem;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  padding: 0.5rem 0.65rem;
+  color: var(--color-dim);
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.3s var(--ease-spring);
+}
+.team-tile img {
+  /* Un logo rouge ou sombre devient presque noir en gris : on le remonte. */
+  filter: grayscale(1) brightness(1.7);
+  opacity: 0.7;
+  transition: filter 0.25s, opacity 0.25s;
+}
+.team-tile:hover {
+  border-color: var(--color-faint);
+}
+.team-tile:active {
+  transform: scale(0.97);
+}
+.team-tile[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--color-line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--color-ink);
+}
+.team-tile[aria-checked="true"] img {
+  filter: none;
+  opacity: 1;
+}
+.team-tile[aria-disabled] {
+  cursor: default;
+}
+.team-tile[aria-disabled]:active {
+  transform: none;
+}
+/* Le nom passe à la ligne plutôt que de se couper : c'est lui qu'on cherche. */
+.team-tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+@media (max-width: 639px) {
+  .team-tile {
+    gap: 0.5rem;
+    padding: 0.45rem 0.5rem;
+  }
+  .team-tile-name {
+    font-size: 0.8125rem;
+  }
+  .team-tile .team-tick {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .follow,
+  .picker {
+    padding: 0.9rem 0.75rem;
+  }
+}
+.team-tile-raw {
+  border-style: dashed;
+}
+.team-tile-saved {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.03);
+}
+.team-tile-saved:hover {
+  border-color: transparent;
+}
+.team-tile-saved:active {
+  transform: none;
+}
+.team-tick {
+  display: grid;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  border: 1.5px solid var(--color-faint);
+  color: transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+.team-tick svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.team-tick path {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset 0.25s var(--ease-out-strong);
+}
+[aria-checked="true"] > .team-tick {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--color-bg);
+}
+[aria-checked="true"] > .team-tick path {
+  stroke-dashoffset: 0;
+}
+
+.group-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: stretch;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  font-size: 0.875rem;
+  color: var(--color-dim);
+}
+.group-chip[data-on] {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+.group-chip-use {
+  min-width: 0;
+  min-height: 2.6rem;
+  overflow: hidden;
+  padding: 0 0.4rem 0 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-chip-count {
+  margin-left: 0.15rem;
+  opacity: 0.75;
+}
+/* Le nom d'un nouveau groupe : une étiquette au-dessus, pour ne pas le prendre pour un groupe de plus. */
+.group-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.group-new label {
+  font-size: 0.875rem;
+  color: var(--color-dim);
+}
+@media (min-width: 640px) {
+  .group-new {
+    grid-template-columns: minmax(0, 18rem) auto;
+    justify-content: start;
+    align-items: center;
+  }
+  .group-new label {
+    grid-column: 1 / -1;
+  }
+}
+.group-chip-use:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+.group-chip-use:disabled {
+  opacity: 0.45;
+}
+.group-chip-del {
+  width: 2.4rem;
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--color-faint);
+}
+.group-chip-del:hover {
+  background: color-mix(in srgb, var(--color-loss) 14%, transparent);
+  color: var(--color-loss);
+}
+@media (pointer: coarse), (max-width: 639px) {
+  .follow-all,
+  .follow-game-all {
+    min-height: 2.5rem;
+  }
+}
+
+.picker-games {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-line);
+  scrollbar-width: none;
+}
+.picker-games::-webkit-scrollbar {
+  display: none;
+}
+.picker-game {
+  display: inline-flex;
+  min-height: 2.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  border-bottom: 2px solid transparent;
+  padding: 0 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-faint);
+  transition: color 0.2s, border-color 0.2s;
+}
+.picker-game:hover {
+  color: var(--color-dim);
+}
+.picker-game[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.picker-badge {
+  display: grid;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 0 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--color-bg);
+}
+.picker-search {
+  display: flex;
+  gap: 0.5rem;
+}
+.picker-search .btn-line {
+  flex: none;
+}
+.picker-watch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--color-dim);
+}
+@media (min-width: 640px) {
+  .picker-watch {
+    grid-template-columns: auto minmax(0, 24rem);
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+/* Le bouton d'ajout reste sous le pouce pendant qu'on parcourt la liste. */
+.picker-cart {
+  position: sticky;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel-2);
+  padding: 0.65rem 0.75rem;
+  box-shadow: 0 -14px 30px -18px rgb(0 0 0 / 0.9);
+}
+.picker-cart[data-empty] {
+  position: static;
+  box-shadow: none;
+}
+.picker-chosen {
+  display: flex;
+  max-height: 6.2rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  overflow-y: auto;
+}
+.picker-chosen li {
+  min-width: 0;
+}
+.picker-chip {
+  display: inline-flex;
+  max-width: 14rem;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  padding: 0 0.55rem;
+  font-size: 0.8125rem;
+}
+.picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Une équipe enregistrée : une ligne, ses réglages s'ouvrent dessous. */
+.saved-team > summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+}
+.saved-team > summary:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.saved-team > summary > .saved-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--color-faint);
+  transition: transform 0.25s var(--ease-out-strong);
+}
+.saved-team[open] > summary > .saved-chevron {
+  transform: rotate(180deg);
+}
+.saved-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0.25rem 1rem 1rem;
+}
+.saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.5rem;
+  align-items: end;
+}
+.saved-row > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  color: var(--color-dim);
+}

@@ -1,0 +1,167 @@
+/* Ce qui a changé depuis la dernière visite (components/SinceVisit.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.since {
+  position: relative;
+  overflow: hidden;
+  padding: 1rem 1.1rem 1.1rem;
+  border-color: color-mix(in srgb, var(--fav-a, var(--color-rl)) 40%, var(--color-line));
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--fav-a, var(--color-rl)) 16%, transparent), transparent 60%),
+    var(--color-panel);
+}
+.since-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.since-close {
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-dim);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.since-close:hover {
+  color: var(--color-ink);
+  border-color: var(--color-faint);
+  background: rgb(255 255 255 / 0.04);
+}
+.since-results {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.since-chip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.03);
+  padding: 0.35rem 0.7rem 0.35rem 0.45rem;
+  box-shadow: inset 3px 0 0 var(--accent);
+  transition: transform 0.25s var(--ease-spring, ease), border-color 0.2s;
+}
+a.since-chip:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--color-line));
+}
+.since-chip[data-result="win"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-win) 12%, transparent), transparent);
+}
+.since-chip[data-result="loss"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-loss) 10%, transparent), transparent);
+}
+/* Un changement par ligne : l'étiquette dit quoi, la phrase dit le reste. */
+.since-moves {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.875rem;
+  color: var(--color-dim);
+}
+.since-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin-inline: -0.5rem;
+  border-radius: 10px;
+  padding: 0.4rem 0.5rem;
+  line-height: 1.35;
+  transition: background-color 0.2s;
+}
+.since-line:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.since-tag {
+  --tag: var(--color-dim);
+  flex: none;
+  width: 8.6rem;
+  border-radius: 999px;
+  padding: 0.12rem 0.6rem;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--tag);
+  background: color-mix(in srgb, var(--tag) 14%, transparent);
+}
+.since-tag[data-tone="time"] {
+  --tag: var(--color-cs);
+}
+.since-tag[data-tone="new"] {
+  --tag: #9ec2ff;
+}
+.since-tag[data-tone="good"] {
+  --tag: var(--color-win);
+}
+.since-tag[data-tone="bad"] {
+  --tag: var(--color-loss);
+}
+.since-more {
+  display: none;
+}
+@media (max-width: 639px) {
+  .since-line {
+    display: grid;
+    gap: 0;
+    padding-block: 0.3rem;
+  }
+  .since-tag {
+    width: auto;
+    justify-self: start;
+    padding: 0;
+    background: none;
+  }
+  .since:not([data-all]) [data-rest] {
+    display: none;
+  }
+  .since:not([data-all]) .since-more:not([hidden]) {
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    margin-top: 0.35rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-dim);
+  }
+}
+@media (pointer: coarse) {
+  .since-close {
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes since-chip {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+    }
+  }
+  @keyframes since-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.985);
+      clip-path: inset(0 0 100% 0 round 18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0 0 0 0 round 18px);
+    }
+  }
+  html.motion .since {
+    animation: since-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  html.motion .since-results > li {
+    animation: since-chip 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(0.25s + var(--i, 0) * 70ms);
+  }
+}

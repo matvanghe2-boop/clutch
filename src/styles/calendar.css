@@ -1,0 +1,70 @@
+/* Le calendrier (components/calendar.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes today-pulse {
+    from {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+    70%,
+    to {
+      opacity: 0;
+      transform: scale(1.75);
+    }
+  }
+  /* Les bandes de compétition se tracent de gauche à droite, case après case. */
+  @keyframes band-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 -4px 0 0);
+    }
+  }
+  @keyframes cal-fade {
+    from {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+  }
+  @keyframes cal-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-46px);
+    }
+  }
+
+  /* Le calendrier : il glisse dans le sens où l'on va, ou apparaît sur place. */
+  @keyframes cal-next {
+    from {
+      opacity: 0;
+      transform: translateX(46px);
+    }
+  }
+  .cal-slide {
+    animation: cal-fade 0.42s var(--ease-out-strong);
+  }
+  html[data-slide="next"] .cal-slide {
+    animation-name: cal-next;
+  }
+  html[data-slide="prev"] .cal-slide {
+    animation-name: cal-prev;
+  }
+  .cal-band {
+    animation: band-draw 0.26s ease-out backwards;
+    animation-delay: calc(var(--i, 0) * 16ms + 0.12s);
+  }
+  .cal-today {
+    position: relative;
+    isolation: isolate;
+  }
+  .cal-today::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-ink);
+    animation: today-pulse 2.4s ease-out infinite;
+  }
+}

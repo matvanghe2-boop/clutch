@@ -38,6 +38,16 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   `lib/team-list.ts` (plafond, doublons). Alertes d'équipe : `lib/team-news.ts`, tirées de l'instantané par le moteur.
 - Pages : accueil, `/match/[id]`, `/ce-soir`, `/calendrier` (+ flux `/calendrier.ics`), `/pronostics` (plateau
   `components/PronoBoard.tsx`), `/news` (`lib/mercato.ts`), Réglages.
+- **Page commune (accueil)** : `src/middleware.ts` + `lib/common-page.ts`. Un visiteur sans aucun réglage reçoit `/?vue=commune`, fabriquée
+  sans cookie et gardée 30 s par le CDN. Tout cookie personnel **ou inconnu** donne une page faite pour lui : un nouveau réglage lu par la
+  page n'a donc rien à déclarer, mais un cookie anodin s'ajoute à `HARMLESS_COOKIES`. Ce qui dépend de la visite se trie dans le navigateur.
+- **Style** : `app/globals.css` et `app/fx.css` partent partout ; `src/styles/*.css`, importée par son composant, seulement avec lui
+  (un test suit les imports de chaque page et refuse une classe sans sa feuille).
+  Décors : `lib/motion/scenes/<jeu>.ts`, chargés à la demande. Une boucle n'anime que l'opacité et la position (`tests/perf-css.test.ts`).
+- **Logos** : `components/Logo.tsx` (serveur) prend la petite version (`s` de `config/team-colors.json`, taille vérifiée : la moitié des
+  logos n'existe pas en 80 px pile) ; un composant client prend `LogoImage` avec l'adresse que la page lui donne.
+- « Ce qui a changé » : `lib/changes.ts` (les faits) + `lib/since.ts` (le tri par le navigateur). « Le chemin vers le titre » :
+  `lib/title-path.ts`. Rappel de prono : `lib/push/events.ts`, clé par affiche et non par identifiant de match, gardée un mois (report).
 - Tests Vitest sur captures gzip dans `tests/fixtures`, lancés par la CI.
 
 ## Décisions et ce qui a été écarté exprès
@@ -70,34 +80,42 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Proposés et **non retenus** le 2026-12-23 : notifications sur mesure (délai, heures calmes, résumé), bouton « Suivre »
   et compétition épinglée.
 - Rose et violet pour Gentle Mates : choix de Claude (déduit du logo de Paris), à changer si l'utilisateur le dit.
+- Audit du 2026-12-24 : **rappel de prono** une heure avant, sous « Avant le match », sans réglage de plus. **Chaîne préférée** : une seule, par
+  appareil (cookie `clutch_chaine`). « Ce soir » : un seul lecteur démarre. **YouTube** : seulement les chaînes dont l'identifiant est noté
+  dans `config/youtube.ts` (Liquipedia ne donne pas l'identifiant que le lecteur demande) ; les autres restent des liens.
+  « Le chemin vers le titre » : ni simulateur ni probabilité, et rien tant que Liquipedia n'a pas replacé une équipe repêchée.
 - Réseau Orbit : carte Jeux, thème **esport** ; copies de `orbit-header.js` / `orbit-splash.js` dans `public/`, fabriquées dans
   Orbit (`npm run modules`), ne pas les modifier ici. Le menu du site se range dans l'en-tête du réseau (`components/site.tsx`) et le
   pingouin fête une victoire du jour ; « Une idée ou un bug ? » est en pied de page. `/api/orbit` donne au hub le match en direct, le prochain ou la dernière victoire,
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
-- 2026-12-24, **en ligne** : modules Orbit 2.1.0 (l'écran de chargement part dès que la page est prête, 0,8 s au moins), icône de 192 px allégée de 38 à 10 Ko (`scripts/icons.ts`), cache `v6`.
-- 2026-12-24, **en ligne** : menu fusionné, `/api/orbit`, pingouin des victoires, modules Orbit 2.0.0.
-- En production depuis le 2026-11-04. **Déployé le 2026-12-23** : Valorant, ajout groupé d'équipes, 16 équipes, Mon suivi,
-  groupes, alertes d'équipe. Essayé en local en cliquant, avec 16 équipes simulées. Les notifications réelles n'ont pas
-  été essayées.
-- **Déployé le 2026-12-17 (commit b040d9d)** : sous-pages de phases et page
-  « Liquipedia:Matches » lues, pronos contre « à déterminer » rattachés, calendrier sans bandes de saison, onglet
-  **/news** (mercato `Portal:Transfers` + actus RSS), pronos en « plateau télé » (`PronoBoard`, `PickDeck` supprimé).
-- Vérifié en production par clics le jour même : calendrier CDL de janvier sans bande de saison ; /pronostics, plus
-  aucun prono contre « à déterminer » (GM–Twisted Minds une seule ligne, 4–1 exact ; le 3–0 jugé sur GM–PWR) ;
-  /news remplie ~3 min après le déploiement (38 actus, mercato des trois jeux).
-- 2026-12-24, **en ligne** : l'affiche du prochain match tient dans l'écran du téléphone (`.arrange` a une colonne bornée), les deux équipes en entier.
+- 2026-12-25, **mis en ligne** : audit, points CL2 à CL18 (CL7 et CL9 en partie). Vitesse : page commune gardée 30 s, fond à
+  30 images/s, curseur à l'arrêt, boucles suspendues hors de l'écran, polices de 9 à 5 fichiers, petits logos, style par page, cache `v7`
+  (30 pages). Fonctions : rappel de prono, chaîne préférée, YouTube dans la page, « Ce qui a changé », « Le chemin vers le titre », série
+  encadrée, « Ce soir » aux couleurs de l'équipe seule.
+- 2026-12-24, **en ligne** : modules Orbit 2.1.0, `/api/orbit`, pingouin des victoires, menu fusionné, affiche du prochain match entière au
+  téléphone (`.arrange` a une colonne bornée), icône allégée (`scripts/icons.ts`).
+- En production depuis le 2026-11-04. Le 2026-12-23 : Valorant, 16 équipes, Mon suivi, groupes, alertes d'équipe (notifications réelles
+  non essayées). Le 2026-12-17 : sous-pages de phases, `Liquipedia:Matches`, /news, pronos en « plateau télé ».
 
 ## Tâche en cours
 Aucune.
 
 ## Prochaines étapes / idées en attente
+- **Choix attendu de l'utilisateur : les polices.** Barlow Condensed et Geist sont téléchargées mais ne s'affichent jamais, depuis le premier jour :
+  leurs variables sont posées sur `<body>` alors que `--font-sans` et `--font-display` se calculent sur `:root`. Les poser sur `<html>` les affiche
+  (titres plus étroits) ; sinon, les retirer et garder l'allure actuelle.
+- Un score de manche à trois chiffres (« 250 – 186 ») passe sur deux lignes : case `w-16` trop étroite dans `match/[id]/page.tsx`.
+- Contrôle de la page commune en ligne : `X-Clutch-Commune` vaut `MISS` puis `HIT` sans réglage, et n'apparaît jamais avec un cookie personnel.
+- **À vérifier par l'utilisateur** (mise en ligne du 2026-12-25) : le rappel de prono sur son Android, un direct YouTube dans le lecteur
+  (aucun n'était en cours le 24), et son goût sur les nouveautés.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-23) : sur son Android, seules les équipes cochées notifient ;
   l'allure lui plaît.
 - Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
-- Repéré sans le faire (2026-12-24) : au téléphone, « Prochain match » ne laisse que ~70 px au nom de la compétition sur l'affiche (« Call of Duty … »).
-- Repérés sans les faire : gris `--color-faint` peu contrasté sur tout le site ; vider un jeu à moitié coché demande deux clics.
+- Repérés sans les faire : vider un jeu à moitié coché demande deux clics ; à la toute première visite, Liquipedia refuse les deux grands
+  logos de l'accueil (l'en-tête `Link` de Next les précharge avec un Referer), redemandés aussitôt : un bandeau d'erreur peut passer une seconde ; sur /pronostics, le tampon « Validé » ne se voit jamais,
+  car l'enregistrement rafraîchit la page et la ligne quitte le plateau aussitôt.
 - Le plateau des pronos ne se voit en production que sur le navigateur déverrouillé, avec un match dans les 7 jours
   (rien pendant la trêve de décembre) : à regarder à la reprise de janvier.
 - Le flux Dexerto CoD n'a que de vieux articles esport (55 à 83 jours le 2026-12-17) : une meilleure source CDL

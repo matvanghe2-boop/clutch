@@ -1,0 +1,129 @@
+/* Le compte à rebours à palettes (components/Countdown.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+.cd-slam {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(5rem, 15vw, 10rem);
+  line-height: 0.85;
+  font-variant-numeric: tabular-nums;
+  /* Une largeur fixe : les noms d'équipe ne doivent pas bouger quand on passe de 10 à 9. */
+  min-width: 1.2em;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 0 34px color-mix(in srgb, var(--a, var(--accent)) 70%, transparent);
+}
+.cd-slam[data-last] {
+  color: var(--color-live);
+  text-shadow: 0 0 44px var(--color-live);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes flap-up {
+    from {
+      transform: rotateX(90deg);
+    }
+  }
+  @keyframes flap-down {
+    to {
+      transform: rotateX(-90deg);
+    }
+  }
+
+  /* Le dernier chiffre de la dernière minute s'imprime. */
+  @keyframes slam {
+    from {
+      opacity: 0;
+      transform: scale(1.7) skewX(-8deg);
+    }
+  }
+  .cd-slam {
+    animation: slam 0.34s var(--ease-out-strong);
+  }
+}
+
+.flap {
+  position: relative;
+  display: inline-grid;
+  min-width: 1.5em;
+  justify-items: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  perspective: 170px;
+}
+.flap-size {
+  visibility: hidden;
+  font-weight: inherit;
+}
+.flap-set {
+  position: absolute;
+  inset: 0;
+}
+.flap-half {
+  position: absolute;
+  inset-inline: 0;
+  display: block;
+  height: 50%;
+  overflow: hidden;
+  font-style: inherit;
+  background: #171b24;
+  backface-visibility: hidden;
+}
+.flap-half > b {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  height: 200%;
+  place-items: center;
+  font-weight: inherit;
+}
+.flap-top,
+.flap-fall-top {
+  top: 0;
+  border-radius: 3px 3px 0 0;
+}
+.flap-top > b,
+.flap-fall-top > b {
+  top: 0;
+}
+.flap-bottom,
+.flap-fall-bottom {
+  bottom: 0;
+  border-radius: 0 0 3px 3px;
+}
+.flap-bottom > b,
+.flap-fall-bottom > b {
+  bottom: 0;
+}
+/* La pliure, au milieu de la palette. */
+.flap::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: rgb(0 0 0 / 0.65);
+}
+.flap-fall-top,
+.flap-fall-bottom {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flap-fall-top {
+    z-index: 2;
+    display: block;
+    transform-origin: bottom;
+    animation: flap-down 0.24s ease-in forwards;
+  }
+  .flap-fall-bottom {
+    z-index: 2;
+    display: block;
+    transform-origin: top;
+    animation: flap-up 0.24s ease-out 0.22s backwards;
+  }
+}

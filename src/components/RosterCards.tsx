@@ -2,7 +2,8 @@ import { countryCode } from "@/config/countries";
 import { infoDate, tenure } from "@/lib/format";
 import type { PlayerPhoto, RosterEntry, TeamRef } from "@/lib/types";
 import { PhotoCredit, Portrait } from "./Portrait";
-import { Logo } from "./ui";
+import { Logo } from "./Logo";
+import "@/styles/players.css";
 
 /** Les remplaçants et l'encadrement passent après les titulaires. */
 export const BENCH = /coach|manager|analyst|sub|stand|rfa|inactive|loan/i;

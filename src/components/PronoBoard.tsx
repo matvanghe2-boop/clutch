@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { predictScore } from "@/app/actions";
 import type { GameId } from "@/lib/types";
-import { cn, Logo } from "./ui";
+import { cn, LogoImage } from "./ui";
+import "@/styles/picker.css";
 
 export interface BoardSide {
   name: string;
@@ -126,7 +127,7 @@ function Band({ line, order, saved, onSaved }: { line: BoardLine; order: number;
 
       <div className="board-face">
         <div className="board-team">
-          <Logo team={line.us} size={44} className="board-logo" />
+          <LogoImage team={line.us} size={44} className="board-logo" />
           <span className="display board-name">
             <span className="hidden sm:inline">{line.us.name}</span>
             <span className="sm:hidden">{line.us.short}</span>
@@ -142,7 +143,7 @@ function Band({ line, order, saved, onSaved }: { line: BoardLine; order: number;
             <span className="hidden sm:inline">{line.them.name}</span>
             <span className="sm:hidden">{line.them.short}</span>
           </span>
-          <Logo team={line.them} size={44} className="board-logo" />
+          <LogoImage team={line.them} size={44} className="board-logo" />
         </div>
       </div>
 

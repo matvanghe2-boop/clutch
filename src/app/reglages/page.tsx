@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { GAME_IDS, MAX_TEAMS, presetsFor, toFollowed, WATCH_PRESETS } from "@/config/follow";
 import { lock, removeTeam, setTeamStreams, setTeamWatch, showCompetition, unlock } from "@/app/actions";
+import { ChannelPicker } from "@/components/ChannelPicker";
 import { EffectsSetting } from "@/components/EffectsSetting";
 import { FollowPicker } from "@/components/FollowPicker";
 import { PushSetting } from "@/components/PushSetting";
 import { TeamPicker } from "@/components/TeamPicker";
-import { cn, Empty, GameTag, Logo, SectionTitle } from "@/components/ui";
+import { Logo } from "@/components/Logo";
+import { cn, Empty, GameTag, SectionTitle } from "@/components/ui";
 import { currentTeams, isAdmin } from "@/lib/admin";
 import { logoOf, type Suggestion, suggestionsFor } from "@/lib/catalogue";
 import { readHidden } from "@/lib/hidden";
 import { loadSnapshot } from "@/lib/load-snapshot";
-import { readGroups, readOff } from "@/lib/load-view";
+import { readChannel, readGroups, readOff } from "@/lib/load-view";
+import { channelsOf, parseChannel } from "@/lib/streams";
+import { smallLogo } from "@/lib/team-colors";
 import type { GameId } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Réglages" };
@@ -19,14 +23,18 @@ export const dynamic = "force-dynamic";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const button = "btn-line";
+const PLATFORMS: Record<string, string> = { twitch: "Twitch", youtube: "YouTube", kick: "Kick" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const ok = typeof sp.ok === "string" ? sp.ok : undefined;
   const error = typeof sp.erreur === "string" ? sp.erreur : undefined;
-  const [teams, snap, hidden, admin, off, groups] = await Promise.all([currentTeams(), loadSnapshot(), readHidden(), isAdmin(), readOff(), readGroups()]);
+  const [teams, snap, hidden, admin, off, groups, favorite] = await Promise.all([currentTeams(), loadSnapshot(), readHidden(), isAdmin(), readOff(), readGroups(), readChannel()]);
+  const channels = channelsOf(snap).map(({ key, stream }) => ({ key, name: stream.channel.replace(/\/live$/, ""), platform: PLATFORMS[stream.platform] ?? stream.platform }));
+  // Une chaîne choisie qui ne diffuse plus rien reste là, pour pouvoir l'enlever.
+  if (favorite && parseChannel(favorite) && !channels.some((c) => c.key === favorite)) channels.unshift({ key: favorite, name: favorite.split(":")[1], platform: PLATFORMS[favorite.split(":")[0]] });
   // Les équipes à proposer ne servent qu'à qui peut en ajouter.
-  const suggestions = admin ? (Object.fromEntries(GAME_IDS.map((g) => [g, suggestionsFor(snap, teams, g)])) as Record<GameId, Suggestion[]>) : undefined;
+  const suggestions = admin ? (Object.fromEntries(GAME_IDS.map((g) => [g, suggestionsFor(snap, teams, g).map((s) => ({ ...s, logo: smallLogo(s) }))])) as Record<GameId, Suggestion[]>) : undefined;
   const pinSet = Boolean(process.env.CLUTCH_ADMIN_PIN);
 
   // Noms lisibles des compétitions masquées, d'après l'instantané et les listes.
@@ -49,11 +57,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         <SectionTitle aside={<span className="text-xs text-faint">sur cet appareil</span>}>Mon suivi</SectionTitle>
         <p className="mb-3 text-sm text-dim">Une équipe décochée disparaît d&apos;ici : matchs, calendrier, menu, news et notifications. Elle reste enregistrée.</p>
         <FollowPicker
-          teams={teams.map((t) => ({ id: t.id, name: t.page, game: t.game, logo: snap.teams[t.id]?.logo ?? logoOf(snap, t.game, t.page), pending: !snap.teams[t.id] }))}
+          teams={teams.map((t) => ({ id: t.id, name: t.page, game: t.game, logo: smallLogo({ name: t.page, logo: snap.teams[t.id]?.logo ?? logoOf(snap, t.game, t.page) }), pending: !snap.teams[t.id] }))}
           off={off}
           groups={groups}
         />
       </section>
+
+      {channels.length > 1 && (
+        <section id="chaine" className="scroll-mt-20">
+          <SectionTitle aside={<span className="text-xs text-faint">sur cet appareil</span>}>Ma chaîne préférée</SectionTitle>
+          <p className="mb-3 text-sm text-dim">Quand elle diffuse un match, elle passe en tête partout et s&apos;ouvre la première.</p>
+          <ChannelPicker channels={channels} favorite={favorite} />
+        </section>
+      )}
 
       {!pinSet ? (
         <div className="rounded-xl border border-cs/30 bg-cs/10 px-4 py-3 text-sm text-cs">

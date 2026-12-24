@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import "@/styles/later.css";
 
 /** Rend la main une fois : tout ce qui est déjà prêt part vers le navigateur avant ce contenu. */
 async function Deferred({ children }: { children: React.ReactNode }) {

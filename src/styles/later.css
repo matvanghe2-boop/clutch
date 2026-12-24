@@ -1,0 +1,23 @@
+/* Onglet encore en route (components/Later.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+@keyframes tab-wait {
+  to {
+    background-position: -200% 0;
+  }
+}
+.tab-wait {
+  display: grid;
+  gap: 0.75rem;
+}
+.tab-wait i {
+  display: block;
+  height: 4.5rem;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03));
+  background-size: 200% 100%;
+  animation: tab-wait 1.2s linear infinite;
+}
+.tab-wait i:first-child {
+  height: 2rem;
+  width: 40%;
+}

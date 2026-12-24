@@ -15,6 +15,11 @@ const LOCAL_PATH = path.join(process.cwd(), "data", "predictions.json");
 const RECENT_COOKIE = "clutch_pronos";
 const RECENT_MS = 10 * 60_000;
 
+/** Les pronostics enregistrés, sans ceux du cookie : pour la synchro, qui n'a pas de navigateur. Une panne est une erreur. */
+export async function storedPredictions(): Promise<Predictions> {
+  return dedupePredictions(hasOnlineStore() ? ((await readDoc<Predictions>("predictions", { strict: true })) ?? {}) : await stored());
+}
+
 async function stored(): Promise<Predictions> {
   try {
     if (hasOnlineStore()) return (await readDoc<Predictions>("predictions")) ?? {};

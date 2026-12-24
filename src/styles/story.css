@@ -1,0 +1,208 @@
+/* La saison en récit (components/SeasonStory.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+@keyframes story-bar {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.story-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transform: skewX(-10deg);
+  border-radius: 4px;
+  background: #fff;
+  padding: 0.35rem 0.85rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  color: #07090d;
+  box-shadow: 0 0 22px -6px var(--accent);
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s;
+}
+.story-open:hover {
+  transform: skewX(-10deg) scale(1.05);
+  box-shadow: 0 0 30px -4px var(--accent);
+}
+.story-open svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  color: var(--color-ink);
+  background:
+    radial-gradient(60% 50% at 15% 20%, color-mix(in srgb, var(--a) 55%, transparent), transparent 70%),
+    radial-gradient(55% 50% at 85% 85%, color-mix(in srgb, var(--b) 45%, transparent), transparent 70%),
+    #07090d;
+  user-select: none;
+}
+.story-bars {
+  position: absolute;
+  z-index: 3;
+  inset: calc(env(safe-area-inset-top) + 0.75rem) 0.75rem auto;
+  display: flex;
+  gap: 4px;
+}
+.story-bars > span {
+  height: 3px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.25);
+}
+.story-bars i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+.story-bars i[data-state="done"] {
+  width: 100%;
+}
+.story-bars i[data-state="run"],
+.story-bars i[data-state="paused"] {
+  animation: story-bar linear forwards;
+}
+.story-bars i[data-state="paused"] {
+  animation-play-state: paused;
+}
+.story-close {
+  position: absolute;
+  z-index: 4;
+  right: 0.9rem;
+  top: calc(env(safe-area-inset-top) + 1.4rem);
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  font-size: 1rem;
+}
+.story-stage {
+  position: absolute;
+  inset: 0;
+}
+.story-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 4rem 1.5rem 3rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.story-slide[data-active] {
+  opacity: 1;
+}
+.story-kicker {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--a) 70%, #fff);
+}
+.story-big {
+  max-width: 16ch;
+  font-size: clamp(2.6rem, 10vw, 6rem);
+  line-height: 0.95;
+}
+.story-mid {
+  max-width: 22ch;
+  font-size: clamp(1.6rem, 6vw, 3rem);
+  line-height: 1;
+}
+.story-huge {
+  font-size: clamp(6rem, 30vw, 13rem);
+  line-height: 0.85;
+  background: linear-gradient(180deg, #fff 10%, var(--a));
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--a) 50%, transparent));
+}
+.story-huge small {
+  font-size: 0.4em;
+}
+.story-gold {
+  background: linear-gradient(180deg, #fff3cf 6%, #f6c453 55%, #a8741d);
+  background-clip: text;
+  color: transparent;
+}
+.story-sub {
+  max-width: 30ch;
+  font-size: 1rem;
+  color: var(--color-dim);
+}
+.story-logo {
+  width: clamp(90px, 26vw, 150px);
+  height: clamp(90px, 26vw, 150px);
+  object-fit: contain;
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--a) 60%, transparent));
+}
+.story-list {
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-style: italic;
+  font-size: clamp(1rem, 4vw, 1.4rem);
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes story-drift {
+    to {
+      background-position:
+        20% 30%,
+        80% 70%,
+        0 0;
+    }
+  }
+  /* Une diapositive entre : chaque ligne monte à son tour. */
+  @keyframes story-rise {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.97);
+    }
+  }
+  .story-slide[data-active] > * {
+    animation: story-rise 0.6s var(--ease-out-strong) backwards;
+  }
+  .story-slide[data-active] > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .story-slide[data-active] > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .story-slide[data-active] > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .story-list li {
+    animation: story-rise 0.5s var(--ease-out-strong) backwards;
+    animation-delay: calc(var(--i, 0) * 0.12s + 0.3s);
+  }
+  .story {
+    background-size:
+      140% 140%,
+      140% 140%,
+      auto;
+    animation: story-drift 12s ease-in-out infinite alternate;
+  }
+}

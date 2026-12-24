@@ -1,5 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { forReading } from "./derive";
 import { emptySnapshot, readSnapshot } from "./snapshot";
 import { hasOnlineStore, readDoc } from "./store";
 import type { Snapshot } from "./types";
@@ -32,8 +33,11 @@ async function fetchSnapshot(): Promise<Snapshot> {
  * `cache` : une seule lecture par requête, quel que soit le nombre de
  * composants qui en ont besoin. En ligne, une copie partagée par les requêtes de
  * l'instance pendant `MEMO_MS` ; une lecture ratée (instantané vide) n'est pas gardée.
+ * `forReading` : chaque page a sa copie de surface, où l'historique n'est calculé qu'une fois.
  */
-export const loadSnapshot = cache(async (): Promise<Snapshot> => {
+export const loadSnapshot = cache(async (): Promise<Snapshot> => forReading(await latest()));
+
+async function latest(): Promise<Snapshot> {
   if (!hasOnlineStore()) return readSnapshot();
   const now = Date.now();
   if (memo && now - memo.at < MEMO_MS) return memo.value;
@@ -43,4 +47,4 @@ export const loadSnapshot = cache(async (): Promise<Snapshot> => {
     if (!s.updatedAt && memo?.value === value) memo = null;
   });
   return value;
-});
+}

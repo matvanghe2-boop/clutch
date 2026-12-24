@@ -2,6 +2,7 @@ import type { FollowedTeam } from "@/config/follow";
 import { isOtherTitle, isTeam, orient, recentFeed, sameTeam, statusOf, teamsOf, upcomingFeed, watchingTeam, type MatchStatus } from "./derive";
 import { dayKey } from "./format";
 import { tournamentMatches } from "./tournament";
+import { matchStreams } from "./streams";
 import type { GameId, Match, PortalEntry, Snapshot, Stream, TeamRef, Tournament, TournamentRef } from "./types";
 import { notesFor } from "./schedule";
 
@@ -91,7 +92,7 @@ function fromMatch(m: Match, now: number, teams: FollowedTeam[]): CalMatch | nul
     tournament: m.tournament,
     bestOf: m.bestOf,
     round: m.round,
-    streams: m.streams,
+    streams: team ? matchStreams(team, m.streams) : m.streams,
   };
 }
 

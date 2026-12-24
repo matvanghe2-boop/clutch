@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import "@/styles/effects.css";
 
 type Level = "complet" | "sobre";
 const KEY = "clutch:effets";

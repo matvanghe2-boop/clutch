@@ -1,8 +1,9 @@
 /**
  * Ce que l'horaire d'un match peut cacher : une heure déplacée par Liquipedia depuis
- * qu'on l'a affichée, ou un autre de mes matchs joué en même temps.
+ * qu'on l'a affichée, un adversaire enfin connu, ou un autre de mes matchs joué en même temps.
  */
 import { norm, type Oriented, type PastMatch, recentFeed, upcomingFeed } from "./derive";
+import { unknownOpponent } from "./predictions";
 import type { ScheduleMove, Snapshot } from "./types";
 
 export type { ScheduleMove };
@@ -55,6 +56,49 @@ export function recordMoves(snap: Snapshot, before: Map<string, { ts: number; tb
   for (const [key, m] of Object.entries(moves)) if (m.to < now / 1000 - MOVE_KEEP_S) delete moves[key];
   if (Object.keys(moves).length) snap.moves = moves;
   else delete snap.moves;
+}
+
+/** Les affiches complètes d'une équipe, et ses places « à déterminer ». */
+export interface Slots {
+  pairs: Set<string>;
+  waiting: { teamId: string; ts?: number; page?: string }[];
+}
+
+const drawnKey = (o: Oriented) => (o.them && !unknownOpponent({ name: o.them.name, page: o.them.page }) ? pairKey(o) : undefined);
+
+/** Ce qu'on savait des adversaires avant une lecture de Liquipedia. */
+export function slotsOf(snap: Snapshot): Slots {
+  const slots: Slots = { pairs: new Set(), waiting: [] };
+  for (const o of upcomingFeed(snap)) {
+    const key = drawnKey(o);
+    if (key) slots.pairs.add(key);
+    else slots.waiting.push({ teamId: o.team.id, ts: o.match.timestamp, page: o.match.tournament?.page });
+  }
+  return slots;
+}
+
+/**
+ * Note les adversaires enfin connus : l'affiche est nouvelle, et la place était prise par « à déterminer », à
+ * trois heures près ou, faute d'heure, dans la même compétition. Un match tout neuf n'en est pas un.
+ */
+export function recordOpponents(snap: Snapshot, before: Slots, now = Date.now()): void {
+  const drawn: NonNullable<Snapshot["drawn"]> = {};
+  for (const o of upcomingFeed(snap)) {
+    const key = drawnKey(o);
+    if (!key) continue;
+    const known = snap.drawn?.[key];
+    if (known) drawn[key] = known;
+    if (known || before.pairs.has(key)) continue;
+    const { timestamp: ts, tournament } = o.match;
+    const waited = before.waiting.some((w) => {
+      if (w.teamId !== o.team.id) return false;
+      if (w.ts !== undefined && ts !== undefined) return Math.abs(w.ts - ts) <= 3 * 3600;
+      return w.page !== undefined && w.page === tournament?.page;
+    });
+    if (waited) drawn[key] = { at: new Date(now).toISOString() };
+  }
+  if (Object.keys(drawn).length) snap.drawn = drawn;
+  else delete snap.drawn;
 }
 
 /** Le déplacement qui a mené ce match à son heure actuelle, s'il y en a un. */

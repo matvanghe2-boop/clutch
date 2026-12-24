@@ -1,0 +1,73 @@
+/* Les cartes retournables (components/Flip.tsx). Ne part qu'avec les pages qui l'affichent. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .row-back:hover .streak {
+    animation:
+      chip-in 0.35s var(--ease-out-strong) both,
+      ring-spin 2.4s linear infinite;
+  }
+}
+
+.flip-card .flip-back {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  cursor: pointer;
+  align-items: center;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    var(--color-panel);
+  padding: 0.5rem 2.75rem 0.5rem 1rem;
+}
+.flip-card[data-flipped] .flip-back {
+  display: flex;
+}
+.flip-toggle {
+  position: absolute;
+  z-index: 3;
+  right: 0.5rem;
+  top: 50%;
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  translate: 0 -50%;
+  border-radius: 8px;
+  color: var(--color-faint);
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    rotate 0.4s var(--ease-spring);
+}
+.flip-toggle svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.flip-toggle:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.flip-card[data-flipped] .flip-toggle {
+  rotate: 180deg;
+  color: var(--accent);
+}
+.row-back {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.25rem;
+}
+.row-back-h2h {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.row-back-forms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
