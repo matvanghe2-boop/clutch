@@ -13,7 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type PngOptions } from "sharp";
 import { badgeSvg, markSvg } from "../src/lib/brand-mark";
 
 /** Un pictogramme blanc sur le fond du logo, pour les raccourcis. */
@@ -32,9 +32,9 @@ const SHORTCUTS: Record<string, string> = {
   "raccourci-valorant": markSvg({ rounded: true, tint: "#b78bff", id: "val" }),
 };
 
-async function png(source: string, size: number, out: string) {
+async function png(source: string, size: number, out: string, options: PngOptions = {}) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  await sharp(Buffer.from(source), { density: 300 }).resize(size, size).png().toFile(out);
+  await sharp(Buffer.from(source), { density: 300 }).resize(size, size).png(options).toFile(out);
   console.log(out);
 }
 
@@ -47,7 +47,8 @@ async function main() {
   fs.writeFileSync("src/app/icon.svg", rounded);
   console.log("src/app/icon.svg");
   await png(full, 180, "src/app/apple-icon.png");
-  await png(rounded, 192, "public/icons/icon-192.png");
+  // Téléchargée à chaque ouverture : 256 teintes suffisent à cette taille (38 → 10 Ko).
+  await png(rounded, 192, "public/icons/icon-192.png", { palette: true, quality: 90, effort: 10 });
   await png(rounded, 512, "public/icons/icon-512.png");
   await png(maskable, 512, "public/icons/maskable-512.png");
   for (const [name, source] of Object.entries(SHORTCUTS)) await png(source, 96, `public/icons/${name}.png`);

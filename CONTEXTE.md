@@ -76,6 +76,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
+- 2026-12-24, **en ligne** : modules Orbit 2.1.0 (l'écran de chargement part dès que la page est prête, 0,8 s au moins), icône de 192 px allégée de 38 à 10 Ko (`scripts/icons.ts`), cache `v6`.
 - 2026-12-24, **en ligne** : menu fusionné, `/api/orbit`, pingouin des victoires, modules Orbit 2.0.0.
 - En production depuis le 2026-11-04. **Déployé le 2026-12-23** : Valorant, ajout groupé d'équipes, 16 équipes, Mon suivi,
   groupes, alertes d'équipe. Essayé en local en cliquant, avec 16 équipes simulées. Les notifications réelles n'ont pas
