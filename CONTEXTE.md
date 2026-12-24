@@ -86,6 +86,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Vérifié en production par clics le jour même : calendrier CDL de janvier sans bande de saison ; /pronostics, plus
   aucun prono contre « à déterminer » (GM–Twisted Minds une seule ligne, 4–1 exact ; le 3–0 jugé sur GM–PWR) ;
   /news remplie ~3 min après le déploiement (38 actus, mercato des trois jeux).
+- 2026-12-24, **en ligne** : l'affiche du prochain match tient dans l'écran du téléphone (`.arrange` a une colonne bornée), les deux équipes en entier.
 
 ## Tâche en cours
 Aucune.
@@ -94,7 +95,7 @@ Aucune.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-23) : sur son Android, seules les équipes cochées notifient ;
   l'allure lui plaît.
 - Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
-- Repéré sans le faire (2026-12-23, déjà en ligne) : à 375 px, la grande affiche du prochain match dépasse à droite et coupe l'adversaire.
+- Repéré sans le faire (2026-12-24) : au téléphone, « Prochain match » ne laisse que ~70 px au nom de la compétition sur l'affiche (« Call of Duty … »).
 - Repérés sans les faire : gris `--color-faint` peu contrasté sur tout le site ; vider un jeu à moitié coché demande deux clics.
 - Le plateau des pronos ne se voit en production que sur le navigateur déverrouillé, avec un match dans les 7 jours
   (rien pendant la trêve de décembre) : à regarder à la reprise de janvier.
@@ -119,6 +120,7 @@ Aucune.
 - **Tester en cliquant**, pas seulement en ouvrant l'URL (pages vides après clic déjà arrivées). Chrome sans fenêtre via CDP.
   Le volet Browser masqué ne rend aucune image : ni animation ni IntersectionObserver n'y prouvent rien.
 - **Ne pas lancer `next build` pendant que le dev tourne** (il écrase `.next`). Ne pas tronquer la sortie d'une simulation
-  sur `data/snapshot.json`. Sur téléphone, un texte qui dépasse élargit toute la page.
+  sur `data/snapshot.json`. Sur téléphone, un texte qui dépasse élargit toute la page,
+  et une grille sans colonne bornée s'élargit avec lui : `grid-template-columns: minmax(0, 1fr)`.
 - Après une action serveur, une redirection vide l'écran : préférer `useActionState`.
 - Éditer les regex avec Edit/Write, pas via un script node en heredoc (les antislashs disparaissent).

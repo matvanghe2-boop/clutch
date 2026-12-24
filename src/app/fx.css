@@ -2715,6 +2715,8 @@ html[data-fav] header.sticky {
 .arrange {
   position: relative;
   display: grid;
+  /* Sans colonne bornée, un nom de compétition sur une ligne élargit tous les blocs au-delà du téléphone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.5rem;
 }
 .arrange-bar {
