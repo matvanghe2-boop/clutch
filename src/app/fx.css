@@ -4783,6 +4783,21 @@ a.photo-credit:hover {
     display: none;
   }
 }
+/* Sur téléphone, le pingouin Orbit prend la place du logo : le menu garde la sienne.
+   Là où le nom « CLUTCH » n'est pas affiché, le logo reste, c'est lui qui ramène à l'accueil. */
+@media (max-width: 639px) {
+  .site-bar {
+    gap: 0.625rem;
+  }
+  .site-bar:not([data-many]) .brand-mark {
+    display: none;
+  }
+}
+@media (min-width: 380px) and (max-width: 639px) {
+  .site-bar[data-many] .brand-mark {
+    display: none;
+  }
+}
 
 .picker-games {
   display: flex;

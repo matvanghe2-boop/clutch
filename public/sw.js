@@ -20,7 +20,7 @@
  * cache dès l'installation : hors connexion, sans eux, l'écran de chargement
  * resterait une page vide pendant 8 s avant de s'effacer.
  */
-const VERSION = "v4";
+const VERSION = "v5";
 const PAGES = `clutch-pages-${VERSION}`;
 const ASSETS = `clutch-assets-${VERSION}`;
 const LOGOS = `clutch-logos-${VERSION}`;

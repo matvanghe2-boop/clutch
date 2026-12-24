@@ -5,7 +5,7 @@ import type React from "react";
 
 type OrbitSplashProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
   "app-name"?: string;
-  theme?: "space" | "music" | "finance" | "media" | "travel" | "video" | "study" | "gaming" | "esport" | "default";
+  theme?: "space" | "music" | "finance" | "media" | "travel" | "video" | "study" | "gaming" | "esport" | "gift" | "shopping" | "force" | "coeur" | "agenda" | "default";
   accent?: string;
   "accent-var"?: string;
   tagline?: string;

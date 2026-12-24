@@ -70,10 +70,13 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Proposés et **non retenus** le 2026-12-23 : notifications sur mesure (délai, heures calmes, résumé), bouton « Suivre »
   et compétition épinglée.
 - Rose et violet pour Gentle Mates : choix de Claude (déduit du logo de Paris), à changer si l'utilisateur le dit.
-- Réseau Orbit : carte Jeux, thème **esport** ; Clutch sert ses copies de `orbit-header.js` / `orbit-splash.js` depuis
-  `public/` (à recopier après une évolution dans Orbit).
+- Réseau Orbit : carte Jeux, thème **esport** ; copies de `orbit-header.js` / `orbit-splash.js` dans `public/`, fabriquées dans
+  Orbit (`npm run modules`), ne pas les modifier ici. Le menu du site se range dans l'en-tête du réseau (`components/site.tsx`) et le
+  pingouin fête une victoire du jour ; « Une idée ou un bug ? » est en pied de page. `/api/orbit` donne au hub le match en direct, le prochain ou la dernière victoire,
+  lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
+- 2026-12-24, **en ligne** : menu fusionné, `/api/orbit`, pingouin des victoires, modules Orbit 2.0.0.
 - En production depuis le 2026-11-04. **Déployé le 2026-12-23** : Valorant, ajout groupé d'équipes, 16 équipes, Mon suivi,
   groupes, alertes d'équipe. Essayé en local en cliquant, avec 16 équipes simulées. Les notifications réelles n'ont pas
   été essayées.
@@ -91,6 +94,7 @@ Aucune.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-23) : sur son Android, seules les équipes cochées notifient ;
   l'allure lui plaît.
 - Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
+- Repéré sans le faire (2026-12-23, déjà en ligne) : à 375 px, la grande affiche du prochain match dépasse à droite et coupe l'adversaire.
 - Repérés sans les faire : gris `--color-faint` peu contrasté sur tout le site ; vider un jeu à moitié coché demande deux clics.
 - Le plateau des pronos ne se voit en production que sur le navigateur déverrouillé, avec un match dans les 7 jours
   (rien pendant la trêve de décembre) : à regarder à la reprise de janvier.

@@ -58,11 +58,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div id="fx-layer" aria-hidden />
         <PullToRefresh mark={markSvg({ rounded: true, id: "tirer" })} />
         {/*
-          Signature du réseau Orbit : écran d'ouverture et header, avec le
-          pingouin esport. Copies servies depuis public/ (et mises en cache par
-          le service worker), pas depuis le hub : l'appli installée s'ouvre
-          aussi hors connexion. Après une évolution dans Orbit, recopier les
-          deux fichiers.
+          Signature du réseau Orbit : écran d'ouverture, et pingouin esport dans
+          la barre du site (SiteHeader). Copies servies depuis public/ (et mises
+          en cache par le service worker), pas depuis le hub : l'appli installée
+          s'ouvre aussi hors connexion. Elles se fabriquent dans Orbit
+          (`npm run modules`), ne pas les modifier ici.
           « beforeInteractive » : chargé plus tard, le splash laisserait voir la
           page avant de la couvrir.
         */}
@@ -75,11 +75,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         */}
         <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '<orbit-splash app-name="Clutch" theme="esport"></orbit-splash>' }} />
         <Script src="/orbit-header.js" strategy="afterInteractive" />
-        {/* Sur iPhone, en appli, la barre d'état chevauche le haut de page : le header Orbit s'en écarte. */}
-        <div className="pt-[env(safe-area-inset-top)]">
-          {/* `static` : il défile avec la page, l'en-tête de Clutch reste seul collé en haut. */}
-          <orbit-header app-name="Clutch" theme="esport" compact static />
-        </div>
+        {/* Sur iPhone, en appli, la barre d'état chevauche le haut de page : l'en-tête commence dessous. */}
+        <div aria-hidden className="h-[env(safe-area-inset-top)]" />
         <SiteHeader />
         <main className="relative mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
           <NavSkeleton />

@@ -8,7 +8,7 @@ import type React from "react";
 
 type OrbitHeaderProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
   "app-name"?: string;
-  theme?: "space" | "music" | "finance" | "media" | "travel" | "video" | "study" | "gaming" | "esport" | "default";
+  theme?: "space" | "music" | "finance" | "media" | "travel" | "video" | "study" | "gaming" | "esport" | "gift" | "shopping" | "force" | "coeur" | "agenda" | "default";
   accent?: string;
   "accent-var"?: string;
   "hub-url"?: string;
@@ -19,6 +19,9 @@ type OrbitHeaderProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement
   solid?: boolean;
   static?: boolean;
   compact?: boolean;
+  pastille?: boolean;
+  mood?: "record" | "hausse" | "baisse" | "victoire" | "promo" | "fete";
+  calm?: boolean;
 };
 
 declare module "react" {

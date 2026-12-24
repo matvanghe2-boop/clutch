@@ -10,6 +10,7 @@ import { awaitingPick, PICK_SOON_S } from "@/lib/picks";
 import { loadPredictions } from "@/lib/prediction-store";
 import { markSvg } from "@/lib/brand-mark";
 import { matchMorph, teamMorph } from "@/lib/morph-attrs";
+import { hasFreshWin } from "@/lib/orbit-signal";
 import { autoRefresh, STALE_MS } from "@/lib/sync/auto";
 import { accentOf, largeLogo, teamColors } from "@/lib/team-colors";
 import { LiveRefresher } from "./LiveRefresher";
@@ -113,13 +114,15 @@ export async function SiteHeader() {
   return (
     <>
     {/*
-      Installée sur iPhone, l'appli s'étend sous la barre d'état. Le header Orbit,
-      au-dessus, s'en écarte ; une fois la page défilée, cet en-tête se colle juste
-      sous la barre d'état, qu'un aplat fixe garde opaque. Ailleurs, la marge vaut 0.
+      Installée sur iPhone, l'appli s'étend sous la barre d'état. L'en-tête commence
+      juste en dessous et y reste collé ; un aplat fixe garde cette bande opaque.
+      Ailleurs, la marge vaut 0.
     */}
     <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
     <header className="sticky top-[env(safe-area-inset-top)] z-20 border-b border-line/70 bg-bg/80 backdrop-blur-md">
       <div className="site-bar mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6" data-many={many ? "" : undefined}>
+        {/* Le réseau Orbit tient dans cette barre : un pingouin, qui mène au hub et fête les victoires. « Idée ou bug » est en pied de page. */}
+        <orbit-header app-name="Clutch" theme="esport" pastille mood={hasFreshWin(snap, now) ? "victoire" : undefined} />
         <Link href="/" className="group flex items-center gap-2">
           <Mark className="size-7" />
           <span className="brand-text display text-2xl tracking-[0.1em]">CLUTCH</span>
@@ -312,7 +315,15 @@ export function SiteFooter() {
         >
           CC BY-SA 3.0
         </a>
-        . Chaque compétition renvoie vers sa page source. Horaires à l&apos;heure de Paris.
+        . Chaque compétition renvoie vers sa page source. Horaires à l&apos;heure de Paris.{" "}
+        <a
+          href="https://orbit-umber-sigma.vercel.app/signaler?projet=clutch"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:text-dim"
+        >
+          Une idée ou un bug ?
+        </a>
       </div>
     </footer>
   );
