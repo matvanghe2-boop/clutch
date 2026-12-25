@@ -47,8 +47,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // L'écran d'ouverture Orbit bloque le défilement (style sur <html>) avant l'hydratation.
-    <html lang="fr" suppressHydrationWarning>
-      <body className={`${geist.variable} ${barlow.variable} min-h-dvh font-sans antialiased`}>
+    <html lang="fr" className={`${geist.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <body className="min-h-dvh font-sans antialiased">
         {/* Avant le premier affichage : sans ce script, tout reste visible et rien n'est caché en attendant d'entrer. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
         <div className="ambient" aria-hidden>

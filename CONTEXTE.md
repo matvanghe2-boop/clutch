@@ -90,7 +90,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
-- 2026-12-25, **mis en ligne** : audit, points CL2 à CL18 (CL7 et CL9 en partie). Vitesse : page commune gardée 30 s, fond à
+- 2026-12-25, **mis en ligne** : audit, points CL2 à CL18 (CL7 et CL9 en partie), puis CL19 (polices) et CL20 (scores de manche). Vitesse : page commune gardée 30 s, fond à
   30 images/s, curseur à l'arrêt, boucles suspendues hors de l'écran, polices de 9 à 5 fichiers, petits logos, style par page, cache `v7`
   (30 pages). Fonctions : rappel de prono, chaîne préférée, YouTube dans la page, « Ce qui a changé », « Le chemin vers le titre », série
   encadrée, « Ce soir » aux couleurs de l'équipe seule.
@@ -103,10 +103,8 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 Aucune.
 
 ## Prochaines étapes / idées en attente
-- **Choix attendu de l'utilisateur : les polices.** Barlow Condensed et Geist sont téléchargées mais ne s'affichent jamais, depuis le premier jour :
-  leurs variables sont posées sur `<body>` alors que `--font-sans` et `--font-display` se calculent sur `:root`. Les poser sur `<html>` les affiche
-  (titres plus étroits) ; sinon, les retirer et garder l'allure actuelle.
-- Un score de manche à trois chiffres (« 250 – 186 ») passe sur deux lignes : case `w-16` trop étroite dans `match/[id]/page.tsx`.
+- À vérifier par l'utilisateur : l'allure avec les polices prévues (Barlow Condensed et Geist), affichées depuis le 2026-12-25 seulement. Leurs variables
+  doivent rester sur `<html>`, là où `--font-sans` et `--font-display` se calculent (`tests/polices.test.ts`) ; sur `<body>`, rien ne s'affiche.
 - Contrôle de la page commune en ligne : `X-Clutch-Commune` vaut `MISS` puis `HIT` sans réglage, et n'apparaît jamais avec un cookie personnel.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-25) : le rappel de prono sur son Android, un direct YouTube dans le lecteur
   (aucun n'était en cours le 24), et son goût sur les nouveautés.

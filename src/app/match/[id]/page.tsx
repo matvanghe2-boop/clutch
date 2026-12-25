@@ -88,6 +88,8 @@ export default async function MatchPage({ params, searchParams }: { params: Para
   }));
 
   // Le fil de la série, si les manches connues racontent bien le score final.
+  /** Call of Duty compte jusqu'à 250 : une case plus large pour toutes les manches, qui restent alignées. */
+  const wide = games.some((g) => Math.max(Number(g.us) || 0, Number(g.them) || 0) > 99);
   const decided = games.flatMap((g) => (g.won === undefined ? [] : [g.won ? ("a" as const) : ("b" as const)]));
   const story = st === "done" && decided.filter((w) => w === "a").length === Number(o.usScore) && decided.filter((w) => w === "b").length === Number(o.themScore) ? decided : undefined;
 
@@ -238,7 +240,7 @@ export default async function MatchPage({ params, searchParams }: { params: Para
                   ) : (
                     <ResultBadge result={g.won ? "win" : "loss"} />
                   )}
-                  <span className="score w-16 text-right text-2xl">
+                  <span className={cn("score whitespace-nowrap text-right text-2xl", wide ? "min-w-24" : "min-w-16")}>
                     <span className={g.won === false ? "text-dim" : undefined}>{g.us ?? "–"}</span>
                     <span className="px-1 text-faint">–</span>
                     <span className={g.won === true ? "text-dim" : undefined}>{g.them ?? "–"}</span>
