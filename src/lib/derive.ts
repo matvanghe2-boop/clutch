@@ -430,7 +430,8 @@ export function trackedTournaments(snap: Snapshot, now: number, game?: GameId): 
         }
 
     const live = all.some((m) => statusOf(m, now) === "live") || pending.some((o) => statusOf(o.match, now) === "live");
-    const running = pending.length > 0 || all.some((m) => !m.finished && statusOf(m, now) !== "stale");
+    // Une saison entre deux étapes n'a aucun match annoncé : sa date de fin dit qu'elle continue.
+    const running = pending.length > 0 || all.some((m) => !m.finished && statusOf(m, now) !== "stale") || (t.endDate ?? "") > today;
     const upcoming = !done.length && (t.startDate ?? "") > today;
     out.push({
       tournament: t,
@@ -449,6 +450,20 @@ export function trackedTournaments(snap: Snapshot, now: number, game?: GameId): 
       (a.tournament.startDate ?? "").localeCompare(b.tournament.startDate ?? "") ||
       (b.last?.match.timestamp ?? 0) - (a.last?.match.timestamp ?? 0),
   );
+}
+
+/** Combien de jours une compétition terminée garde sa carte sur l'accueil. */
+const FINISHED_DAYS = 7;
+
+/**
+ * Terminée depuis plus d'une semaine : l'accueil ne la montre plus, la page de l'équipe la garde.
+ * Le dernier jour est celui de la page ou du dernier match, le plus tardif des deux. Sans l'un ni l'autre, on ne sait pas : elle reste.
+ */
+export function longOver({ tournament: t, state }: Tracked, now: number): boolean {
+  if (state !== "finished") return false;
+  const played = tournamentMatches(t).flatMap((m) => (m.timestamp === undefined ? [] : [m.timestamp]));
+  const lastDay = [t.endDate ?? "", played.length ? dayKey(Math.max(...played)) : ""].sort().at(-1)!;
+  return lastDay !== "" && lastDay < dayKey(now - FINISHED_DAYS * 86400);
 }
 
 /** Un match de mes équipes est en cours ou commence dans les dix minutes : le site se rafraîchit seul. */

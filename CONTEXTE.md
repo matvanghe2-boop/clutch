@@ -90,6 +90,8 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
+- 2026-12-26, **en ligne** : l'accueil retire une compétition terminée depuis plus de 7 jours (`longOver`, `lib/derive.ts`) ; la page de
+  l'équipe la garde. Une compétition dont la date de fin est à venir n'est plus « Terminée » mais « En cours » (saison CDL, jusqu'en juillet).
 - 2026-12-25, **mis en ligne** : audit, points CL2 à CL18 (CL7 et CL9 en partie), puis CL19 (polices) et CL20 (scores de manche). Vitesse : page commune gardée 30 s, fond à
   30 images/s, curseur à l'arrêt, boucles suspendues hors de l'écran, polices de 9 à 5 fichiers, petits logos, style par page, cache `v7`
   (30 pages). Fonctions : rappel de prono, chaîne préférée, YouTube dans la page, « Ce qui a changé », « Le chemin vers le titre », série

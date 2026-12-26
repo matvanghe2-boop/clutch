@@ -8,7 +8,7 @@ import { Pills } from "@/components/Pills";
 import { SinceVisit } from "@/components/SinceVisit";
 import { Logo } from "@/components/Logo";
 import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
-import { formOf, type HeadToHead, headToHead, historyOf, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
+import { formOf, type HeadToHead, headToHead, historyOf, longOver, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { ORDER_COOKIE, parseOrder } from "@/lib/home-order";
 import { cookies } from "next/headers";
 import { clock, dayKey, dayLabel } from "@/lib/format";
@@ -101,7 +101,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const [hero, ...rest] = upcoming;
   const results = recentFeed(snap, game).slice(0, 10);
   const hidden = await readHidden();
-  const tracked = trackedTournaments(snap, now, game).filter((tr) => !hidden.has(tr.tournament.key));
+  const tracked = trackedTournaments(snap, now, game).filter((tr) => !hidden.has(tr.tournament.key) && !longOver(tr, now));
 
   const evening = eveningOf(snap, now);
   const days = new Map<string, typeof rest>();
