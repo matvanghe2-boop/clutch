@@ -124,8 +124,8 @@ Aucune.
   l'allure lui plaît.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-27) : l'allure du fond sur son téléphone, et si l'ouverture lui paraît plus lente.
 - **Première image de l'accueil** : plus tardive qu'avec Next 15 en local ; à mesurer en ligne, où le CDN sert la forme sans attendre le serveur.
-- **Dans le dépôt Orbit** : les « zz » du pingouin (`.zz`, `orbit-header.js`) tournent même éveillé et réveillent la page à chaque image, dans toutes
-  les applis du réseau. Ne les animer que sous `.dort`. Clutch s'en protège dans `lib/motion/idle.ts`.
+- Les « zz » du pingouin ne tournent plus éveillé : corrigé à la source dans Orbit (2026-12-27, cache `v8`). La parade de Clutch (`restPenguin`,
+  `lib/motion/idle.ts`) ne sert donc plus ; la retirer est sans risque, elle ne gêne pas non plus.
 - 28 avertissements des nouvelles règles React d'ESLint (`react-hooks/*`), laissés en avertissement (`eslint.config.mjs`).
 - Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
 - Repérés sans les faire : vider un jeu à moitié coché demande deux clics ; à la toute première visite, Liquipedia refuse les deux grands

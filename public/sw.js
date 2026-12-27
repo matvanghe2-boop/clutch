@@ -20,7 +20,7 @@
  * cache dès l'installation : hors connexion, sans eux, l'écran de chargement
  * resterait une page vide pendant 8 s avant de s'effacer.
  */
-const VERSION = "v7"; // v7 : trente pages gardées au plus
+const VERSION = "v8"; // v7 : trente pages gardées au plus ; v8 : pingouin Orbit au repos quand il est éveillé
 const PAGES = `clutch-pages-${VERSION}`;
 const ASSETS = `clutch-assets-${VERSION}`;
 const LOGOS = `clutch-logos-${VERSION}`;
