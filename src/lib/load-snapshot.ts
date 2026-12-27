@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { forReading } from "./derive";
@@ -33,9 +34,13 @@ async function fetchSnapshot(): Promise<Snapshot> {
  * `cache` : une seule lecture par requête, quel que soit le nombre de
  * composants qui en ont besoin. En ligne, une copie partagée par les requêtes de
  * l'instance pendant `MEMO_MS` ; une lecture ratée (instantané vide) n'est pas gardée.
+ * `io` : jamais au moment de préparer le site, où une page garderait les matchs du jour de la mise en ligne.
  * `forReading` : chaque page a sa copie de surface, où l'historique n'est calculé qu'une fois.
  */
-export const loadSnapshot = cache(async (): Promise<Snapshot> => forReading(await latest()));
+export const loadSnapshot = cache(async (): Promise<Snapshot> => {
+  await io();
+  return forReading(await latest());
+});
 
 async function latest(): Promise<Snapshot> {
   if (!hasOnlineStore()) return readSnapshot();

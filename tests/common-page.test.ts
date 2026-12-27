@@ -5,7 +5,7 @@ import { matchHas } from "next/dist/shared/lib/router/utils/prepare-destination"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config";
 import { COMMON_MARK, COMMON_SECONDS, COMMON_URL, HARMLESS_COOKIES, wantsCommonPage } from "@/lib/common-page";
-import { config, middleware } from "@/middleware";
+import { config, proxy } from "@/proxy";
 
 const HTML = "text/html,application/xhtml+xml,*/*;q=0.8";
 const get = (url = "/", { cookie, ...headers }: Record<string, string> = {}, method = "GET") =>
@@ -80,7 +80,7 @@ describe("l'intergiciel", () => {
   const passed = (r: Response) => r.headers.get("x-middleware-next") === "1";
 
   it("rend la page commune, sans la laisser garder par personne d'autre", async () => {
-    const r = await middleware(get("/", { cookie: "clutch_visite=1766600000" }));
+    const r = await proxy(get("/", { cookie: "clutch_visite=1766600000" }));
     expect(await r.text()).toBe("<html>commune</html>");
     expect(r.headers.get("cache-control")).toMatch(/private.*no-store/);
     expect(r.headers.get("link")).toContain("a.woff2");
@@ -90,7 +90,7 @@ describe("l'intergiciel", () => {
   });
 
   it("la demande sans aucun cookie ni identité", async () => {
-    await middleware(get("/", { cookie: "clutch_visite=1766600000", "x-forwarded-for": "1.2.3.4", "user-agent": "Moi" }));
+    await proxy(get("/", { cookie: "clutch_visite=1766600000", "x-forwarded-for": "1.2.3.4", "user-agent": "Moi" }));
     const [url, init] = fetched.mock.calls[0];
     expect(String(url)).toBe(`https://clutch.test${COMMON_URL}`);
     const sent = [...new Headers(init.headers).keys()];
@@ -99,7 +99,7 @@ describe("l'intergiciel", () => {
   });
 
   it.each(personal)("ne touche pas à la page commune avec %s", async (name) => {
-    expect(passed(await middleware(get("/", { cookie: `${name}=x` })))).toBe(true);
+    expect(passed(await proxy(get("/", { cookie: `${name}=x` })))).toBe(true);
     expect(fetched).not.toHaveBeenCalled();
   });
 
@@ -111,7 +111,7 @@ describe("l'intergiciel", () => {
     ["une panne", async () => Promise.reject(new Error("réseau"))],
   ])("au moindre doute, la page habituelle : %s", async (_, answer) => {
     fetched.mockImplementation(answer);
-    expect(passed(await middleware(get()))).toBe(true);
+    expect(passed(await proxy(get()))).toBe(true);
   });
 
   it("n'est même pas appelé pour les réglages personnels et les mises à jour", () => {

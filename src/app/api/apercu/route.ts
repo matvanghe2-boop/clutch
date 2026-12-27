@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { NextResponse } from "next/server";
 import { GAME_IDS, GAMES } from "@/config/follow";
 import { findMatch, findTeamRef, formOf, historyOf, opponentKey, rankOf, statusOf, teamById, upcomingFeed } from "@/lib/derive";
@@ -11,8 +12,6 @@ import type { GameId, TeamRef } from "@/lib/types";
  * quelques lignes. Mis en cache une minute sur le réseau de Vercel : survoler beaucoup de liens ne
  * relit pas la base à chaque fois. Une réponse vide, elle, n'est jamais gardée.
  */
-export const dynamic = "force-dynamic";
-
 const ordinal = (n: number) => (n === 1 ? "1er" : `${n}e`);
 
 interface Peek {
@@ -34,6 +33,7 @@ function teamPeek(team: TeamRef, game: GameId, form: string[] | undefined, rank:
 }
 
 export async function GET(request: Request) {
+  await io();
   const href = new URL(request.url).searchParams.get("href") ?? "";
   const path = decodeURIComponent(href.split(/[?#]/)[0]);
   const snap = await loadSnapshot();

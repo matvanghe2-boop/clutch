@@ -17,6 +17,7 @@ import { LiveRefresher } from "./LiveRefresher";
 import { LiveSignal } from "./LiveSignal";
 import { ScoreToast } from "./ScoreToast";
 import { NavIndicator, NavLink } from "./Motion";
+import { PageShape } from "./PageWait";
 import { InstallButton } from "./Pwa";
 import { TeamsMenu } from "./TeamsMenu";
 import { Logo } from "./Logo";
@@ -99,6 +100,101 @@ const NAV_LABELS: Record<string, string> = { "Paris Gentle Mates": "Paris", "Tea
 /** Au-delà, le menu n'en montre que deux et range la liste entière dans un panneau. */
 const NAV_TEAMS = 3;
 
+/** Les dessins du menu. */
+const ICONS = {
+  soir: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" strokeLinejoin="round" />,
+  calendrier: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
+    </>
+  ),
+  pronos: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" />
+    </>
+  ),
+  news: (
+    <>
+      <path d="M5 4.5h11.5v14a2 2 0 0 0 2 2H6.5A2.5 2.5 0 0 1 4 18V5.5a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+      <path d="M16.5 9H20v9.5a2 2 0 0 1-2 2M7.5 8.5h5.5M7.5 12h5.5M7.5 15.5h3.5" strokeLinecap="round" />
+    </>
+  ),
+};
+
+function NavIcon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+function Brand() {
+  return (
+    <Link href="/" className="group flex items-center gap-2">
+      <Mark className="size-7" />
+      <span className="brand-text display text-2xl tracking-[0.1em]">CLUTCH</span>
+    </Link>
+  );
+}
+
+function SettingsLink() {
+  return (
+    <Link href="/reglages" className="shrink-0 rounded-lg p-1.5 text-faint transition-colors hover:bg-panel-2 hover:text-ink" title="Réglages">
+      <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </Link>
+  );
+}
+
+/**
+ * L'en-tête d'avant l'en-tête : le même, sans rien qui dépende de l'appareil ni des matchs. Il part avec la forme de
+ * la page, prête d'avance, et le vrai prend sa place sans que rien ne bouge : mêmes hauteurs, mêmes liens.
+ */
+export function HeaderShell() {
+  return (
+    <>
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 border-b border-line/70 bg-bg/80 backdrop-blur-md">
+        <div className="site-bar mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+          {/* La place du pingouin Orbit, qui n'arrive qu'une fois : avec le vrai en-tête. */}
+          <span aria-hidden className="size-10 shrink-0" />
+          <Brand />
+          <nav className="site-nav -mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 py-1">
+            {(
+              [
+                ["/ce-soir", "soir", "Ce soir"],
+                ["/calendrier", "calendrier", "Calendrier"],
+                ["/pronostics", "pronos", "Pronos"],
+                ["/news", "news", "News"],
+              ] as const
+            ).map(([href, icon, label]) => (
+              <Link key={href} href={href} title={label} className="nav-link">
+                <NavIcon name={icon} />
+                <span className="hidden lg:inline">{label}</span>
+              </Link>
+            ))}
+          </nav>
+          <SettingsLink />
+        </div>
+      </header>
+      <div className="ticker" aria-hidden>
+        <div className="ticker-track py-1.5">
+          <div className="text-xs">&nbsp;</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export async function SiteHeader() {
   // Le menu et les fils montrent les équipes cochées sur cet appareil ; la synchro, elle, lit toutes les équipes.
   const [snap, full] = await Promise.all([loadView(), loadSnapshot()]);
@@ -123,30 +219,18 @@ export async function SiteHeader() {
       <div className="site-bar mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-6" data-many={many ? "" : undefined}>
         {/* Le réseau Orbit tient dans cette barre : un pingouin, qui mène au hub et fête les victoires. « Idée ou bug » est en pied de page. */}
         <orbit-header app-name="Clutch" theme="esport" pastille mood={hasFreshWin(snap, now) ? "victoire" : undefined} />
-        <Link href="/" className="group flex items-center gap-2">
-          <Mark className="size-7" />
-          <span className="brand-text display text-2xl tracking-[0.1em]">CLUTCH</span>
-        </Link>
+        <Brand />
         <nav className="site-nav -mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 py-1">
           <NavLink href="/ce-soir" title="Ce soir">
-            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" strokeLinejoin="round" />
-            </svg>
+            <NavIcon name="soir" />
             <span className="hidden lg:inline">Ce soir</span>
           </NavLink>
           <NavLink href="/calendrier" title="Calendrier">
-            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
-              <path d="M3.5 10h17M8 3v4M16 3v4" strokeLinecap="round" />
-            </svg>
+            <NavIcon name="calendrier" />
             <span className="hidden lg:inline">Calendrier</span>
           </NavLink>
           <NavLink href="/pronostics" title={toPick ? `Pronostics · ${toPick} à faire d'ici demain` : "Pronostics"}>
-            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <circle cx="12" cy="12" r="8.5" />
-              <circle cx="12" cy="12" r="4.5" />
-              <circle cx="12" cy="12" r="1" fill="currentColor" />
-            </svg>
+            <NavIcon name="pronos" />
             <span className="hidden lg:inline">Pronos</span>
             {toPick > 0 && (
               <span className="nav-badge" aria-label={`${toPick} à faire`}>
@@ -155,10 +239,7 @@ export async function SiteHeader() {
             )}
           </NavLink>
           <NavLink href="/news" title="News : mercato et actus de mes jeux">
-            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path d="M5 4.5h11.5v14a2 2 0 0 0 2 2H6.5A2.5 2.5 0 0 1 4 18V5.5a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
-              <path d="M16.5 9H20v9.5a2 2 0 0 1-2 2M7.5 8.5h5.5M7.5 12h5.5M7.5 15.5h3.5" strokeLinecap="round" />
-            </svg>
+            <NavIcon name="news" />
             <span className="hidden lg:inline">News</span>
           </NavLink>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />
@@ -202,15 +283,7 @@ export async function SiteHeader() {
         )}
         <Freshness checkedAt={snap.checkedAt ?? snap.updatedAt} />
         <InstallButton />
-        <Link href="/reglages" className="shrink-0 rounded-lg p-1.5 text-faint transition-colors hover:bg-panel-2 hover:text-ink" title="Réglages">
-          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </Link>
+        <SettingsLink />
       </div>
       <StaleBanner checkedAt={snap.checkedAt ?? snap.updatedAt} now={now} />
       <LiveRefresher active={live} />
@@ -289,11 +362,7 @@ function StaleBanner({ checkedAt, now }: { checkedAt?: string | null; now: numbe
 export function NavSkeleton() {
   return (
     <div className="nav-skeleton" aria-hidden>
-      <div className="sk sk-arena" />
-      <div className="sk sk-title" />
-      <div className="sk sk-row" />
-      <div className="sk sk-row" />
-      <div className="sk sk-row" />
+      <PageShape />
     </div>
   );
 }

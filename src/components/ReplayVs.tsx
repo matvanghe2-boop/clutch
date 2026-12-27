@@ -1,6 +1,7 @@
 "use client";
 
 import { playIntro } from "@/lib/motion/intro";
+import { inPage } from "@/lib/motion/page";
 import "@/styles/player.css";
 
 /** Rejoue la grande scène du VS sur la feuille de match, en version complète. */
@@ -10,7 +11,7 @@ export function ReplayVs({ game }: { game: string }) {
       type="button"
       className="replay-vs"
       onClick={(e) => {
-        const arena = document.querySelector<HTMLElement>("main .arena");
+        const arena = inPage(".arena");
         if (!arena) return;
         scrollTo({ top: 0, behavior: "instant" });
         arena.removeAttribute("data-landed");

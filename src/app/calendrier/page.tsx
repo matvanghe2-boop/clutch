@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { placeOf } from "@/config/places";
 import { competitionHref, teamsOf } from "@/lib/derive";
 import { Logo } from "@/components/Logo";
 import { cn, Empty, GameTag, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { addDays, calendarData, type CalCompetition, type CalMatch, monthGrid, type Scope, shiftMonth } from "@/lib/calendar";
 import { dayKey, dayLabel, infoDate } from "@/lib/format";
 import { hideCompetition } from "@/app/actions";
@@ -19,8 +21,6 @@ import { loadView, readOff, registeredTeams } from "@/lib/load-view";
 import type { GameId } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Calendrier" };
-export const dynamic = "force-dynamic";
-
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -49,8 +49,18 @@ function weekTitle(monday: string): string {
   return `Du ${monday.slice(5, 7) === sunday.slice(5, 7) ? a.split(" ")[0] : a} au ${b}`;
 }
 
-export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
+export default function CalendarPage(props: { searchParams: SearchParams }) {
+  return (
+    <PageWait>
+      <CalendarContent {...props} />
+    </PageWait>
+  );
+}
+
+async function CalendarContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
+  // L'heure de la visite, pas celle où la page se prépare.
+  await io();
   const now = Date.now() / 1000;
   const today = dayKey(now);
   const mois = first(sp.mois);

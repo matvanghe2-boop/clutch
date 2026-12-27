@@ -12,7 +12,7 @@ sur quatre jeux (Valorant depuis le 2026-12-23) ; chaque appareil coche celles q
 L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des stats en plus, et un design très dynamique.
 
 ## Stack et déploiement
-- Next.js 15.5 (turbopack), React 19, Tailwind 4, Vitest, cheerio (parsing wikitexte), web-push.
+- Next.js 16.5 (`cacheComponents`, `partialPrefetching`), React 19.3, Tailwind 4, Vitest, cheerio (parsing wikitexte), web-push.
 - Dev : `npm run dev` = site (port **3240**) + synchro continue ; `npm run dev:site` = site seul.
 - Production : **https://clutch-ochre.vercel.app** (l'adresse `-matvanghe2-boops-projects` est protégée par connexion Vercel).
   Dépôt **public** `matvanghe2-boop/clutch` : un push sur `main` déploie ; manuel : `npx -y vercel@latest --prod --yes`.
@@ -38,8 +38,13 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   `lib/team-list.ts` (plafond, doublons). Alertes d'équipe : `lib/team-news.ts`, tirées de l'instantané par le moteur.
 - Pages : accueil, `/match/[id]`, `/ce-soir`, `/calendrier` (+ flux `/calendrier.ics`), `/pronostics` (plateau
   `components/PronoBoard.tsx`), `/news` (`lib/mercato.ts`), Réglages.
-- **Page commune (accueil)** : `src/middleware.ts` + `lib/common-page.ts`. Un visiteur sans aucun réglage reçoit `/?vue=commune`, fabriquée
-  sans cookie et gardée 30 s par le CDN. Tout cookie personnel **ou inconnu** donne une page faite pour lui : un nouveau réglage lu par la
+- **Une page part en deux temps** : sa forme, préparée au build et préchargée par les liens (`components/PageWait.tsx`, `HeaderShell`), puis son
+  contenu, fait à la demande dans `<Suspense>`. L'instantané n'entre jamais dans la forme : la synchro le change toutes les 5 min, et un horaire
+  périmé serait pire qu'une attente. Seul le manifeste est en `use cache`. `await io()` ou `loadSnapshot()` avant toute lecture de l'heure.
+- **Next 16 garde trois pages dans le document, les quittées en `display: none`** : toute animation cherche la page par `lib/motion/page.ts`
+  (`currentPage`, `inPage`, `pageReady`), jamais dans `document` (`tests/page-visible.test.ts`).
+- **Page commune (accueil)** : `src/proxy.ts` + `lib/common-page.ts`. Un visiteur sans aucun réglage reçoit `/commune` (l'accueil en une seule
+  réponse, que le CDN peut garder), fabriquée sans cookie et gardée 30 s par le CDN. Tout cookie personnel **ou inconnu** donne une page faite pour lui : un nouveau réglage lu par la
   page n'a donc rien à déclarer, mais un cookie anodin s'ajoute à `HARMLESS_COOKIES`. Ce qui dépend de la visite se trie dans le navigateur.
 - **Style** : `app/globals.css` et `app/fx.css` partent partout ; `src/styles/*.css`, importée par son composant, seulement avec lui
   (un test suit les imports de chaque page et refuse une classe sans sa feuille).
@@ -90,6 +95,11 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
+- 2026-12-27, **mis en ligne** : Next 16.5 et React 19.3, pages en deux temps, fond allégé sur téléphone (la scène s'anime 2,4 s, se pose en image,
+  puis dérive en CSS). La relecture par l'agent a été coupée avant son verdict : l'utilisateur a demandé d'arrêter et de mettre en ligne.
+  Mesuré en local (téléphone simulé, processeur ÷ 4, machine chargée, ancienne → nouvelle version en alternance, médianes) : processeur au
+  repos 61 → **12 %** ; contenu de l'accueil en place 1,49 → 1,59 s ; clic calendrier 3,20 → 2,47 s, ce soir 1,19 → 0,70 s, news 0,85 → 1,04 s (une
+  autre série donnait calendrier 1,55 → 2,10 s). **Moins bon : première image de l'accueil, 2,28 → 2,94 s.**
 - 2026-12-26, **en ligne** : l'accueil retire une compétition terminée depuis plus de 7 jours (`longOver`, `lib/derive.ts`) ; la page de
   l'équipe la garde. Une compétition dont la date de fin est à venir n'est plus « Terminée » mais « En cours » (saison CDL, jusqu'en juillet).
 - 2026-12-25, **mis en ligne** : audit, points CL2 à CL18 (CL7 et CL9 en partie), puis CL19 (polices) et CL20 (scores de manche). Vitesse : page commune gardée 30 s, fond à
@@ -112,6 +122,11 @@ Aucune.
   (aucun n'était en cours le 24), et son goût sur les nouveautés.
 - **À vérifier par l'utilisateur** (mise en ligne du 2026-12-23) : sur son Android, seules les équipes cochées notifient ;
   l'allure lui plaît.
+- **À vérifier par l'utilisateur** (mise en ligne du 2026-12-27) : l'allure du fond sur son téléphone, et si l'ouverture lui paraît plus lente.
+- **Première image de l'accueil** : plus tardive qu'avec Next 15 en local ; à mesurer en ligne, où le CDN sert la forme sans attendre le serveur.
+- **Dans le dépôt Orbit** : les « zz » du pingouin (`.zz`, `orbit-header.js`) tournent même éveillé et réveillent la page à chaque image, dans toutes
+  les applis du réseau. Ne les animer que sous `.dort`. Clutch s'en protège dans `lib/motion/idle.ts`.
+- 28 avertissements des nouvelles règles React d'ESLint (`react-hooks/*`), laissés en avertissement (`eslint.config.mjs`).
 - Une fois 16 équipes en production, surveiller le quota Upstash (10 Go/mois, partagé) : l'instantané grossit avec elles.
 - Repérés sans les faire : vider un jeu à moitié coché demande deux clics ; à la toute première visite, Liquipedia refuse les deux grands
   logos de l'accueil (l'en-tête `Link` de Next les précharge avec un Referer), redemandés aussitôt : un bandeau d'erreur peut passer une seconde ; sur /pronostics, le tampon « Validé » ne se voit jamais,
@@ -122,6 +137,9 @@ Aucune.
   serait à chercher si l'utilisateur le demande.
 
 ## Pièges connus
+- **Premier affichage** (`FIRST_PAINT`, `components/PageWait.tsx`) : ne pas laisser React montrer le contenu à l'image suivante (il attend la fin du
+  JavaScript, 3 à 4 s sur un téléphone lent), ni placer le repère `rel="expect"` dans le contenu, ni montrer la forme sans retenue : essayés, pires.
+- Une page introuvable répond 200 avec `noindex` : la forme est partie avant qu'on sache. `connection()` échoue hors d'une requête (tests) : `io()`.
 - **CDN de Blob** : ignore les paramètres d'URL et sert l'ancienne version 1–2 min ; vérifier une écriture avec `head()`.
   Quota Hobby : 2 000 écritures / 10 000 lectures hors cache par mois.
 - Le calendrier repart de l'instantané publié : ne pas revenir à un test d'âge pour le profil cron (`isDue`, créneaux par hash).

@@ -3,6 +3,7 @@ import { flyBack, rememberScroll } from "./back";
 import { flipPlay, flipRecord } from "./flip";
 import { flyTo, fxLayer, ghostLogo, OUT, quiet, type Rect, screenSize, sober, SPRING } from "./fx";
 import { type IntroHandle, playIntro } from "./intro";
+import { inPage, currentPage, PAGE_CHANGES, pageReady } from "./page";
 
 /**
  * Tout ce qui se passe entre le clic et la nouvelle page, sans jamais retenir la navigation :
@@ -13,6 +14,7 @@ import { type IntroHandle, playIntro } from "./intro";
  *   ~100 ms la page quittée s'efface, et si le lien vient d'une carte, celle-ci et ses logos
  *           s'envolent vers leur place dans la page suivante, avant même qu'elle n'arrive ;
  *   ~260 ms si le serveur tarde, le squelette de la page s'affiche ;
+ *           (préchargée, la page montre déjà le sien : l'adresse a changé, mais elle n'est pas arrivée) ;
  *   arrivée la carte et les logos se posent exactement sur la vraie scène, puis s'effacent.
  *
  * Un lien vers un match, lui, ouvre toujours sur le VS (intro.ts). Le retour arrière fait le trajet
@@ -94,6 +96,8 @@ interface Pending {
   intro?: IntroHandle;
   timers: number[];
   progress?: HTMLElement;
+  /** La forme de la page est à l'écran, son contenu pas encore. */
+  shaped?: boolean;
 }
 
 let pending: Pending | null = null;
@@ -206,8 +210,7 @@ function startFlight(card: Element, kind: Kind): Flight | undefined {
 
 /** La vraie scène est là : tout se pose dessus, et le relais se fait sans que ça se voie. */
 function land(flight: Flight, reveal: () => void) {
-  const page = document.querySelector("main .page-enter");
-  const arena = page?.querySelector<HTMLElement>(".arena");
+  const arena = inPage(".arena");
   if (!arena) {
     fadeOut([flight.card, ...flight.logos.map((l) => l.el)]);
     reveal();
@@ -307,6 +310,8 @@ function committed() {
   shownPath = location.pathname;
   clearTimers(p);
   endProgress(p.progress);
+  // La page quittée reste dans le document, cachée : au retour, ses logos doivent être là.
+  for (const el of p.flight?.hidden ?? []) el.style.visibility = "";
   flipPlay();
   window.setTimeout(() => document.documentElement.removeAttribute("data-slide"), 700);
   if (p.soft || (!p.flight && !p.intro)) {
@@ -315,9 +320,10 @@ function committed() {
   }
   // Avant la première image : la scène attend son relais au lieu de jouer sa propre entrée.
   document.documentElement.removeAttribute("data-nav-slow");
-  const page = document.querySelector<HTMLElement>("main .page-enter");
-  const arena = page?.querySelector<HTMLElement>(".arena");
-  page?.setAttribute("data-arrived", "");
+  const arena = inPage(".arena");
+  // Une page déjà vue peut resservir : elle repart comme neuve.
+  arena?.removeAttribute("data-landed");
+  currentPage()?.setAttribute("data-arrived", "");
   arena?.setAttribute("data-arrived", "");
   const flight = p.flight;
   const intro = p.intro;
@@ -423,9 +429,7 @@ function onClick(e: MouseEvent) {
 /** Installe l'accompagnement ; renvoie de quoi tout retirer. */
 export function watchNavigation(): () => void {
   shownPath = location.pathname;
-  const check = () => {
-    if (pending && here() !== pending.from) committed();
-  };
+  const check = () => navigationSettled();
   const onPop = () => {
     const from = shownPath;
     shownPath = location.pathname;
@@ -438,7 +442,7 @@ export function watchNavigation(): () => void {
   // Une mutation arrive avant la première image de la nouvelle page : c'est le bon moment.
   const mo = new MutationObserver(check);
   const main = document.querySelector("main");
-  if (main) mo.observe(main, { childList: true, subtree: true });
+  if (main) mo.observe(main, PAGE_CHANGES);
   addEventListener("click", onClick, true);
   addEventListener("popstate", onPop);
   return () => {
@@ -449,7 +453,18 @@ export function watchNavigation(): () => void {
   };
 }
 
-/** Filet de sécurité : le routeur signale qu'on est arrivé, même si rien n'a bougé dans la page. */
+/**
+ * L'adresse a changé : sommes-nous arrivés ? Appelé à chaque changement dans la page, et par le routeur, même si
+ * rien n'a bougé. Une page préchargée montre d'abord sa forme : les logos en vol attendent la vraie scène.
+ */
 export function navigationSettled() {
-  if (pending && here() !== pending.from) committed();
+  const p = pending;
+  if (!p || here() === p.from) return;
+  if (pageReady()) committed();
+  else if (!p.flight && !p.intro && !p.shaped) {
+    p.shaped = true;
+    clearTimers(p);
+    p.timers.push(window.setTimeout(abort, GIVE_UP_MS));
+    setNav(null);
+  }
 }

@@ -8,6 +8,7 @@ import { PushSetting } from "@/components/PushSetting";
 import { TeamPicker } from "@/components/TeamPicker";
 import { Logo } from "@/components/Logo";
 import { cn, Empty, GameTag, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { currentTeams, isAdmin } from "@/lib/admin";
 import { logoOf, type Suggestion, suggestionsFor } from "@/lib/catalogue";
 import { readHidden } from "@/lib/hidden";
@@ -18,14 +19,20 @@ import { smallLogo } from "@/lib/team-colors";
 import type { GameId } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Réglages" };
-export const dynamic = "force-dynamic";
-
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const button = "btn-line";
 const PLATFORMS: Record<string, string> = { twitch: "Twitch", youtube: "YouTube", kick: "Kick" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
+export default function SettingsPage(props: { searchParams: SearchParams }) {
+  return (
+    <PageWait>
+      <SettingsContent {...props} />
+    </PageWait>
+  );
+}
+
+async function SettingsContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const ok = typeof sp.ok === "string" ? sp.ok : undefined;
   const error = typeof sp.erreur === "string" ? sp.erreur : undefined;

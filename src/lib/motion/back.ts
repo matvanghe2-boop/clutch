@@ -1,5 +1,6 @@
 import { logoFile } from "@/lib/logo-url";
 import { flyTo, fxLayer, ghostLogo, OUT, quiet, screenSize, SPRING } from "./fx";
+import { allInPage, currentPage, inPage, PAGE_CHANGES, pageReady } from "./page";
 
 /**
  * Le retour arrière : la grande scène redescend dans la carte d'où elle vient, au lieu d'un fondu.
@@ -28,7 +29,7 @@ function restoreScroll() {
 function whenSwapped(page: Element | null, then: () => void): () => void {
   const main = document.querySelector("main");
   const mo = new MutationObserver(() => {
-    if (document.querySelector("main .page-enter") === page) return;
+    if (currentPage() === page || !pageReady()) return;
     mo.disconnect();
     // Deux images : le navigateur a fini sa propre restauration, la nôtre passe en dernier.
     requestAnimationFrame(() =>
@@ -38,7 +39,7 @@ function whenSwapped(page: Element | null, then: () => void): () => void {
       }),
     );
   });
-  if (main) mo.observe(main, { childList: true, subtree: true });
+  if (main) mo.observe(main, PAGE_CHANGES);
   return () => mo.disconnect();
 }
 
@@ -48,7 +49,7 @@ function visible(r: DOMRect) {
 }
 
 function findOrigin(pathname: string): Element | null {
-  const links = [...document.querySelectorAll<HTMLAnchorElement>("main a[href], .ticker a[href], header a[href]")];
+  const links = [...allInPage<HTMLAnchorElement>("a[href]"), ...document.querySelectorAll<HTMLAnchorElement>(".ticker a[href], header a[href]")];
   for (const a of links) {
     if (a.pathname !== pathname || a.closest("[inert]")) continue;
     const card = a.closest("[data-morph]") ?? a;
@@ -61,12 +62,12 @@ function findOrigin(pathname: string): Element | null {
 export function flyBack(from: string): void {
   cleanup?.();
   const layer = fxLayer();
-  const page = document.querySelector("main .page-enter");
-  const arena = page?.querySelector<HTMLElement>(".arena");
+  const page = currentPage();
+  const arena = inPage(".arena");
   const box = arena?.getBoundingClientRect();
   if (!layer || !arena || !box || quiet() || !visible(box)) {
     // Pas de scène à faire voler : la page retrouve au moins sa position.
-    const stop = whenSwapped(page ?? null, () => stop());
+    const stop = whenSwapped(page, () => stop());
     window.setTimeout(stop, 2500);
     return;
   }
@@ -148,5 +149,5 @@ export function flyBack(from: string): void {
     }
   };
 
-  const stopWatching = whenSwapped(page ?? null, land);
+  const stopWatching = whenSwapped(page, land);
 }

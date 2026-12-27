@@ -18,6 +18,7 @@ import { ArenaTop, Versus } from "@/components/versus";
 import { Logo } from "@/components/Logo";
 import { StreamLinks } from "@/components/StreamLinks";
 import { cn, Empty, Num, ResultBadge, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { predict } from "@/app/actions";
 import { isAdmin } from "@/lib/admin";
 import { competitionHref, findMatch, type Form, formOf, headToHead, historyOf, matchHref, type MatchStatus, opponentKey, ordinal, predictionResult, rankOf, resolvePredictions, statusOf, teamPath, undatedId } from "@/lib/derive";
@@ -32,8 +33,6 @@ import { findPick, judge, possibleScores, type Prediction } from "@/lib/predicti
 import { matchStreams, playersOf } from "@/lib/streams";
 import { accentOf, duelVars, largeLogo, teamColors } from "@/lib/team-colors";
 import type { PlayerPhoto, RankingRow, RosterEntry, TeamRef } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
 
@@ -55,7 +54,15 @@ const PLAYER_LEAD_S = 3600;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function MatchPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+export default function MatchPage(props: { params: Params; searchParams: SearchParams }) {
+  return (
+    <PageWait>
+      <MatchContent {...props} />
+    </PageWait>
+  );
+}
+
+async function MatchContent({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const snap = await loadSnapshot();
   const id = decode((await params).id);
   const found = findMatch(snap, id);

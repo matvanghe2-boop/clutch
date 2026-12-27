@@ -7,6 +7,7 @@ import { StreamPlayer } from "@/components/StreamPlayer";
 import { Logo } from "@/components/Logo";
 import { StreamLinks } from "@/components/StreamLinks";
 import { cn, Empty, LiveBadge, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { headToHead, matchHref, type Oriented, statusOf, upcomingFeed } from "@/lib/derive";
 import { clock, dayLabel } from "@/lib/format";
 import { loadView, readChannel } from "@/lib/load-view";
@@ -17,13 +18,20 @@ import { eveningOf, onAir, soloTeam } from "@/lib/tonight";
 import { overlapsOf } from "@/lib/schedule";
 import "@/styles/tonight.css";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ce soir" };
 
 const fullDate = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
-export default async function TonightPage() {
+export default function TonightPage() {
+  return (
+    <PageWait>
+      <TonightContent />
+    </PageWait>
+  );
+}
+
+async function TonightContent() {
   const [snap, favorite] = await Promise.all([loadView(), readChannel()]);
   const now = Date.now() / 1000;
   const host = (await headers()).get("host") ?? "localhost";

@@ -8,8 +8,6 @@ import { DEFAULT_PREFS, loadSubs, type PushPrefs, saveSubs, subId } from "@/lib/
  * se désabonner (DELETE). Réservé au navigateur déverrouillé avec le code des réglages : le site
  * est public, et les notifications ne concernent que l'utilisateur.
  */
-export const dynamic = "force-dynamic";
-
 interface Body {
   subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
   prefs?: Partial<PushPrefs>;

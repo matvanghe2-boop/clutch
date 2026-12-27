@@ -125,21 +125,23 @@ export function TabsView({ tabs, initial, leading }: { tabs: Tab[]; initial: str
   const ids = useRef(tabs.map((t) => t.id));
   ids.current = tabs.map((t) => t.id);
 
-  // Un lien vers un endroit précis de la page ouvre l'onglet qui le contient.
+  // Un lien vers un endroit précis de la page ouvre l'onglet qui le contient. Cherché dans ces onglets seulement : une
+  // page quittée, que Next garde cachée, peut porter les mêmes noms.
   useEffect(() => {
+    const place = (id: string) => panels.current?.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
     const open = () => {
       const id = decodeURIComponent(location.hash.slice(1));
       if (!id) return;
-      const target = document.getElementById(id);
+      const target = place(id);
       // Un onglet envoyé après le reste de la page (voir Later) n'est peut-être pas encore arrivé :
       // l'onglet qui porte ce nom s'ouvre quand même, et on rejoint l'endroit dès qu'il est là.
-      const owner = (target && panels.current?.contains(target) ? target.closest<HTMLElement>("[data-panel]")?.getAttribute("data-panel") : null) ?? (ids.current.includes(id) ? id : null);
+      const owner = target?.closest<HTMLElement>("[data-panel]")?.getAttribute("data-panel") ?? (ids.current.includes(id) ? id : null);
       if (!owner) return;
       setActive(owner);
       let tries = 0;
       const reach = () => {
-        const el = document.getElementById(id);
-        if (el && panels.current?.contains(el)) el.scrollIntoView({ block: "start" });
+        const el = place(id);
+        if (el) el.scrollIntoView({ block: "start" });
         else if (++tries < 120) requestAnimationFrame(reach);
       };
       requestAnimationFrame(reach);

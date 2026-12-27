@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useOptimistic, useState, useTransition } from "react";
 import { setChannel } from "@/app/actions";
 import { closePip, onPipChange, openPip, type PipSide, pipMatch, pipSupported } from "@/lib/pip";
 import type { Player } from "@/lib/streams";
@@ -30,6 +30,12 @@ export function StreamPlayer({ streams, board, waits, favorite }: { streams: Pla
   const [, start] = useTransition();
   const [floating, setFloating] = useState(false);
   const [canFloat, setCanFloat] = useState(false);
+  // Next garde cachée la page qu'on quitte : le lecteur y continuerait, avec le son.
+  const [left, setLeft] = useState(false);
+  useLayoutEffect(() => {
+    setLeft(false);
+    return () => setLeft(true);
+  }, []);
   const stream = streams.find((s) => s.channel === chosen) ?? streams[0];
   const mine = starred === stream.channel;
   const star = () => {
@@ -101,7 +107,7 @@ export function StreamPlayer({ streams, board, waits, favorite }: { streams: Pla
             <b className="display text-xl sm:text-2xl">Lancer</b>
             <span className="text-xs text-dim">{stream.label} · son coupé</span>
           </button>
-        ) : (
+        ) : left ? null : (
           <iframe
             key={stream.src}
             src={stream.src}

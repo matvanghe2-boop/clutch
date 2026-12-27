@@ -114,6 +114,14 @@ html[data-nav-slow][data-nav="morph"] .sk-arena,
 html[data-nav-slow][data-nav="intro"] .nav-skeleton {
   visibility: hidden;
 }
+/* La forme d'une page qui arrive : assez haute pour que le pied de page ne descende pas quand le contenu la remplace. */
+.page-wait {
+  min-height: 100dvh;
+}
+/* La page a déjà sa forme : celle du clic, posée par-dessus, ferait double emploi. */
+main:has(> .page-enter:not([style*="display: none"]) [data-attente]) > .nav-skeleton {
+  display: none;
+}
 .sk {
   border-radius: 14px;
   background:
@@ -438,6 +446,36 @@ html[data-nav-slow][data-nav="intro"] .nav-skeleton {
 }
 .scene[data-on] {
   opacity: 1;
+}
+/* Sur téléphone, la scène ne se dessine qu'à l'ouverture (lib/motion/scenes.ts) : c'est l'image entière qui dérive. */
+@keyframes scene-drift {
+  from {
+    transform: scale(1.16) translate(-3.5%, -2.5%);
+  }
+  to {
+    transform: scale(1.16) translate(3.5%, 2.5%);
+  }
+}
+.ambient[data-alive="small"] .scene {
+  animation: scene-drift 34s ease-in-out infinite alternate;
+}
+/* Pendant le direct d'une de mes équipes, le bord de l'écran bat en rouge. */
+.live-edge {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 35vmin, rgb(255 59 92) 80vmax);
+}
+@keyframes live-edge {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.22;
+  }
+}
+html[data-live] .ambient[data-alive] .live-edge {
+  animation: live-edge 0.68s ease-in-out infinite alternate;
 }
 
 /* ─────────────  Le relief au survol  ───────────── */

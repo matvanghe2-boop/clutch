@@ -132,19 +132,19 @@ details > summary::-webkit-details-marker {
   right: -20vmax;
   background: radial-gradient(closest-side, var(--glow-b), transparent);
 }
-body:has(.page-enter > [data-game="rocketleague"]) .ambient {
+body:has(.page-enter:not([style*="display: none"]) > [data-game="rocketleague"]:not([style*="display: none"])) .ambient {
   --glow-a: var(--color-rl);
   --glow-b: var(--color-rl);
 }
-body:has(.page-enter > [data-game="counterstrike"]) .ambient {
+body:has(.page-enter:not([style*="display: none"]) > [data-game="counterstrike"]:not([style*="display: none"])) .ambient {
   --glow-a: var(--color-cs);
   --glow-b: var(--color-cs);
 }
-body:has(.page-enter > [data-game="callofduty"]) .ambient {
+body:has(.page-enter:not([style*="display: none"]) > [data-game="callofduty"]:not([style*="display: none"])) .ambient {
   --glow-a: var(--color-cod);
   --glow-b: var(--color-cod);
 }
-body:has(.page-enter > [data-game="valorant"]) .ambient {
+body:has(.page-enter:not([style*="display: none"]) > [data-game="valorant"]:not([style*="display: none"])) .ambient {
   --glow-a: var(--color-val);
   --glow-b: var(--color-val);
 }

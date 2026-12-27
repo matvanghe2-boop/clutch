@@ -8,6 +8,7 @@ import { Pills } from "@/components/Pills";
 import { SinceVisit } from "@/components/SinceVisit";
 import { Logo } from "@/components/Logo";
 import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { formOf, type HeadToHead, headToHead, historyOf, longOver, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { ORDER_COOKIE, parseOrder } from "@/lib/home-order";
 import { cookies } from "next/headers";
@@ -17,8 +18,6 @@ import { loadView } from "@/lib/load-view";
 import type { Snapshot } from "@/lib/types";
 import { type Evening, eveningOf } from "@/lib/tonight";
 import type { GameId } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 function parseGame(v: string | string[] | undefined): GameId | undefined {
   const s = Array.isArray(v) ? v[0] : v;
@@ -82,7 +81,15 @@ function TonightBanner({ evening, now }: { evening: Evening; now: number }) {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default function Home(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <PageWait>
+      <HomeContent {...props} />
+    </PageWait>
+  );
+}
+
+async function HomeContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const game = parseGame((await searchParams).jeu);
   const snap = await loadView();
   const now = Date.now() / 1000;

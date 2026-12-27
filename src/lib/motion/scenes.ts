@@ -1,13 +1,18 @@
 import { frames } from "./clock";
 import { quiet, sober } from "./fx";
+import { inPage, PAGE_CHANGES, pageChanged } from "./page";
 import type { Draw, Pointer, Scene } from "./scenes/kit";
 
 /**
  * Le fond vivant : une scène par jeu, dessinée sur un canvas derrière la page, très discrète.
  * Chacune a son fichier (scenes/<jeu>.ts), chargé avec la première page qui l'utilise.
- * Trente images par seconde au plus, moins d'éléments sur téléphone. Tout s'arrête quand l'onglet
- * est masqué, et rien ne se lance pour qui a coupé les animations ou activé l'économie de données.
+ * Trente images par seconde au plus. Sur téléphone, moins d'éléments, et la scène ne s'anime qu'à l'ouverture : elle se
+ * pose ensuite en une image que la feuille de style fait dériver, sans rien demander au processeur. Tout s'arrête quand
+ * l'onglet est masqué, et rien ne se lance pour qui a coupé les animations ou activé l'économie de données.
  */
+/** Sur téléphone, le temps que la scène s'anime avant de se poser, en secondes. */
+const SETTLE_S = 2.4;
+
 const SCENES: Record<string, () => Promise<{ default: Scene }>> = {
   rocketleague: () => import("./scenes/rocketleague"),
   counterstrike: () => import("./scenes/counterstrike"),
@@ -37,28 +42,26 @@ export function watchBackground(): () => void {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   };
   resize();
+  // La dérive et le battement du direct sont dans fx.css, pour qui a ce fond seulement.
+  ambient.setAttribute("data-alive", small ? "small" : "");
 
   let last = 0;
+  let lived = 0;
   let elapsed = 0;
   let draw: Draw | null = null;
   let color = "#4c8dff";
   const loop = frames((now) => {
     if (!draw || document.hidden) return false;
-    // Pendant le direct d'une de mes équipes, tout va plus vite et le bord de l'écran bat en rouge.
-    const live = document.documentElement.hasAttribute("data-live");
-    const dt = Math.min(0.05, Math.max(0, now - last) / 1000) * (live ? 1.8 : 1);
+    // En temps réel : un téléphone lent dessine moins d'images, il ne s'anime pas plus longtemps.
+    if (last) lived += (now - last) / 1000;
+    const real = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
+    if (small && lived > SETTLE_S) return false;
+    // Pendant le direct d'une de mes équipes, tout va plus vite (et le bord de l'écran bat en rouge, dans fx.css).
+    const dt = real * (document.documentElement.hasAttribute("data-live") ? 1.8 : 1);
     elapsed += dt;
     ctx.clearRect(0, 0, w, h);
     draw(ctx, w, h, elapsed, dt, color);
-    if (live) {
-      const beat = 0.5 + 0.5 * Math.sin(elapsed * 2.6);
-      const g = ctx.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.35, w / 2, h * 0.45, Math.max(w, h) * 0.8);
-      g.addColorStop(0, "rgba(255,59,92,0)");
-      g.addColorStop(1, `rgba(255,59,92,${0.1 + beat * 0.12})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }
     return true;
   }, 30);
 
@@ -70,6 +73,7 @@ export function watchBackground(): () => void {
     const [scene] = await Promise.all([(SCENES[wanted] ?? SCENES.home)().catch(() => null), new Promise((r) => setTimeout(r, delay))]);
     if (wanted !== name || stopped) return;
     draw = scene?.default(pointer, small) ?? null;
+    lived = last = 0;
     ctx.clearRect(0, 0, w, h);
     if (!draw) return;
     canvas.setAttribute("data-on", "");
@@ -77,7 +81,7 @@ export function watchBackground(): () => void {
   };
   /** Lit la scène voulue par la page : le jeu et la couleur portés par sa racine. */
   const read = () => {
-    const root = document.querySelector<HTMLElement>(".page-enter > [data-game]");
+    const root = inPage(":scope > [data-game]");
     if (root === current) return;
     current = root;
     const wanted = root?.getAttribute("data-game") ?? "home";
@@ -94,9 +98,11 @@ export function watchBackground(): () => void {
   let stopped = false;
   read();
 
-  const mo = new MutationObserver(read);
+  const mo = new MutationObserver((records) => {
+    if (pageChanged(records)) read();
+  });
   const main = document.querySelector("main");
-  if (main) mo.observe(main, { childList: true, subtree: true });
+  if (main) mo.observe(main, PAGE_CHANGES);
 
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -113,7 +119,14 @@ export function watchBackground(): () => void {
   addEventListener("pointermove", move, { passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
   document.addEventListener("visibilitychange", seen);
-  addEventListener("resize", resize);
+  const resized = () => {
+    // Sur téléphone, la barre d'adresse change la hauteur à chaque défilement : l'image s'étire, elle ne se refait pas.
+    if (small && canvas.clientWidth === w) return;
+    resize();
+    lived = last = 0;
+    loop.wake();
+  };
+  addEventListener("resize", resized);
   // Une nouvelle équipe préférée : l'accueil redessine sa constellation à ses couleurs.
   const refav = () => {
     if (name === "home") void play("home", 0);
@@ -127,6 +140,7 @@ export function watchBackground(): () => void {
     removeEventListener("pointermove", move);
     document.documentElement.removeEventListener("pointerleave", leave);
     document.removeEventListener("visibilitychange", seen);
-    removeEventListener("resize", resize);
+    removeEventListener("resize", resized);
+    ambient.removeAttribute("data-alive");
   };
 }

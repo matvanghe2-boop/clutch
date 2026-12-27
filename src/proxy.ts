@@ -8,7 +8,7 @@ const PATIENCE_MS = 8000;
  * Sert la page commune à qui n'a aucun réglage (lib/common-page.ts dit pourquoi et comment). Le moindre
  * doute ou la moindre panne rend la main à la page habituelle.
  */
-export async function middleware(req: NextRequest): Promise<Response> {
+export async function proxy(req: NextRequest): Promise<Response> {
   if (process.env.NODE_ENV !== "production" || !wantsCommonPage(req)) return NextResponse.next();
   try {
     const page = await fetch(new URL(COMMON_URL, req.nextUrl.origin), {

@@ -4,6 +4,7 @@ import { GAME_IDS, GAMES } from "@/config/follow";
 import { Pills } from "@/components/Pills";
 import { Logo } from "@/components/Logo";
 import { cn, Empty, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { teamPath, teamsOf } from "@/lib/derive";
 import { dayLabel, relative } from "@/lib/format";
 import { loadView } from "@/lib/load-view";
@@ -12,8 +13,6 @@ import { FEEDS } from "@/lib/news";
 import type { GameId, NewsItem, Snapshot, TeamRef } from "@/lib/types";
 
 export const metadata: Metadata = { title: "News" };
-export const dynamic = "force-dynamic";
-
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -24,7 +23,15 @@ const MERCATO_MAX = 40;
 const noonOf = (day: string) => Date.parse(`${day}T12:00:00Z`) / 1000;
 const liquipedia = (wiki: GameId, page: string) => `https://liquipedia.net/${wiki}/${encodeURIComponent(page.replace(/ /g, "_")).replace(/%2F/g, "/")}`;
 
-export default async function NewsPage({ searchParams }: { searchParams: SearchParams }) {
+export default function NewsPage(props: { searchParams: SearchParams }) {
+  return (
+    <PageWait>
+      <NewsContent {...props} />
+    </PageWait>
+  );
+}
+
+async function NewsContent({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const snap = await loadView();
   const now = Date.now() / 1000;

@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
 import { GAMES } from "@/config/follow";
 import { teamsOf } from "@/lib/derive";
 import { loadSnapshot } from "@/lib/load-snapshot";
 
-/** Relu toutes les heures : une équipe ajoutée dans Réglages gagne son raccourci sans nouveau déploiement. */
-export const revalidate = 3600;
-
 /**
  * Le manifeste de l'appli installée. Ses raccourcis (appui long sur l'icône) mènent à Ce soir, à
- * chaque équipe suivie et au calendrier : ils suivent les équipes choisies dans Réglages.
+ * chaque équipe suivie et au calendrier : ils suivent les équipes choisies dans Réglages. Refait toutes les
+ * heures : une équipe ajoutée gagne son raccourci sans nouveau déploiement.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  "use cache";
+  cacheLife("hours");
   const teams = teamsOf(await loadSnapshot().catch(() => ({}) as Awaited<ReturnType<typeof loadSnapshot>>));
   const icon = (name: string) => [{ src: `/icons/raccourci-${name}.png`, sizes: "96x96", type: "image/png" }];
   return {

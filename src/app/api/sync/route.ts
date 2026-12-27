@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { after } from "next/server";
 import { emptySnapshot } from "@/lib/snapshot";
 import { autoRefresh, scheduledPass } from "@/lib/sync/auto";
@@ -15,10 +16,10 @@ import { readPublished } from "@/lib/sync/publish";
  * Sans CRON_SECRET : seulement une passe de secours, sous verrou. Ouverte à
  * tous, elle ne doit pas permettre de doubler le rythme des appels.
  */
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
+  await io();
   const secret = process.env.CRON_SECRET;
   if (secret) {
     if (request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Non autorisé", { status: 401 });

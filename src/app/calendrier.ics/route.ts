@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { GAMES } from "@/config/follow";
 import { addDays, calendarData } from "@/lib/calendar";
 import { competitionHref } from "@/lib/derive";
@@ -12,8 +13,6 @@ import type { GameId } from "@/lib/types";
  * relisent l'adresse d'eux-mêmes, toutes les quelques heures. Une appli d'agenda n'a pas le cookie de
  * « Mon suivi » : `?equipes=id.id` porte la sélection dans l'adresse.
  */
-export const dynamic = "force-dynamic";
-
 /** Durée d'une manche, pour estimer la fin d'un match : l'agenda en a besoin. */
 const MINUTES_PER_GAME: Record<GameId, number> = { rocketleague: 10, counterstrike: 55, callofduty: 15, valorant: 50 };
 const DEFAULT_BEST_OF: Record<GameId, number> = { rocketleague: 5, counterstrike: 3, callofduty: 5, valorant: 3 };
@@ -45,6 +44,7 @@ function fold(line: string): string {
 }
 
 export async function GET(request: Request) {
+  await io();
   const { origin, searchParams } = new URL(request.url);
   const all = await loadSnapshot();
   const on = parseIds(searchParams.get("equipes"));

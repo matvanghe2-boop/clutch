@@ -15,6 +15,7 @@ import { EraMoment, EraTable, FormerRoster, GamesStats, Honors, IdentityCard, Pa
 import { Logo } from "@/components/Logo";
 import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
 import { GamePlate, TeamHero, TeamTitle } from "@/components/versus";
+import { PageWait } from "@/components/PageWait";
 import { formOf, headToHead, historyOf, opponentsRecord, rankOf, recentFeed, statusOf, teamById, teamPath, trackedTournaments, upcomingFeed } from "@/lib/derive";
 import { lineupSince, pickEra, playedSince, rosterEras } from "@/lib/eras";
 import { clock, dayLabel, infoDate, money, shortDate } from "@/lib/format";
@@ -24,8 +25,6 @@ import { loadSnapshot } from "@/lib/load-snapshot";
 import { rosterPhotos } from "@/lib/photos";
 import { recordsOf, rivals, tally } from "@/lib/stats";
 import { accentOf, largeLogo, smallLogo, teamColors } from "@/lib/team-colors";
-
-export const dynamic = "force-dynamic";
 
 type Params = Promise<{ id: string }>;
 
@@ -52,7 +51,15 @@ function Folded({ rows, limit = LIST_LIMIT }: { rows: React.ReactNode[]; limit?:
   );
 }
 
-export default async function TeamPage({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default function TeamPage(props: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <PageWait>
+      <TeamContent {...props} />
+    </PageWait>
+  );
+}
+
+async function TeamContent({ params, searchParams }: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
   const wanted = query.effectif;
   const snap = await loadSnapshot();

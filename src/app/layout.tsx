@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Geist } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
 import { MotionRoot } from "@/components/Motion";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { VisitClock } from "@/components/VisitClock";
-import { NavSkeleton, SiteFooter, SiteHeader } from "@/components/site";
+import { FIRST_PAINT } from "@/components/PageWait";
+import { HeaderShell, NavSkeleton, SiteFooter, SiteHeader } from "@/components/site";
 import { markSvg } from "@/lib/brand-mark";
 import "./globals.css";
 
@@ -48,11 +50,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     // L'écran d'ouverture Orbit bloque le défilement (style sur <html>) avant l'hydratation.
     <html lang="fr" className={`${geist.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />
+      </head>
       <body className="min-h-dvh font-sans antialiased">
         {/* Avant le premier affichage : sans ce script, tout reste visible et rien n'est caché en attendant d'entrer. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
         <div className="ambient" aria-hidden>
           <canvas className="scene" />
+          <span className="live-edge" />
         </div>
         <MotionRoot />
         <VisitClock />
@@ -78,7 +84,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Script src="/orbit-header.js" strategy="afterInteractive" />
         {/* Sur iPhone, en appli, la barre d'état chevauche le haut de page : l'en-tête commence dessous. */}
         <div aria-hidden className="h-[env(safe-area-inset-top)]" />
-        <SiteHeader />
+        {/* L'en-tête lit les réglages de l'appareil : sa forme part tout de suite, il la remplace dès qu'il est prêt. */}
+        <Suspense fallback={<HeaderShell />}>
+          <SiteHeader />
+        </Suspense>
         <main className="relative mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
           <NavSkeleton />
           {children}

@@ -8,6 +8,7 @@ import { IdentityCard, rankFigure } from "@/components/team-stats";
 import { Logo } from "@/components/Logo";
 import { cn, Empty, LiveBadge, ResultBadge, SectionTitle } from "@/components/ui";
 import { TeamHero, TeamTitle } from "@/components/versus";
+import { PageWait } from "@/components/PageWait";
 import { accentOf } from "@/lib/team-colors";
 import {
   competitionHref,
@@ -31,8 +32,6 @@ import { infoDate, shortDate, shortDay, clock } from "@/lib/format";
 import { pageToPath } from "@/lib/liquipedia/html";
 import { loadSnapshot } from "@/lib/load-snapshot";
 import type { GameId, TeamRef } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 type Params = Promise<{ wiki: string; page: string[] }>;
 
@@ -61,7 +60,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * adversaires des 7 prochains jours ; pour les autres, ses matchs et classements
  * dans les compétitions suivies, et ses face-à-face avec mes équipes.
  */
-export default async function TeamFichePage({ params }: { params: Params }) {
+export default function TeamFichePage(props: { params: Params }) {
+  return (
+    <PageWait>
+      <TeamFicheContent {...props} />
+    </PageWait>
+  );
+}
+
+async function TeamFicheContent({ params }: { params: Params }) {
   const r = await resolve(params);
   if (!r) notFound();
   const { wiki, page } = r;

@@ -1,4 +1,5 @@
 import { OUT, quiet, SPRING } from "./fx";
+import { allInPage } from "./page";
 
 /**
  * Quand un filtre change le contenu d'une liste, ses cartes glissent vers leur nouvelle place au
@@ -12,7 +13,7 @@ let before = new Map<string, Spot>();
 export function flipRecord() {
   before = new Map();
   if (quiet()) return;
-  for (const el of document.querySelectorAll<HTMLElement>("main [data-flip]")) {
+  for (const el of allInPage("[data-flip]")) {
     const r = el.getBoundingClientRect();
     before.set(el.getAttribute("data-flip") ?? "", { x: r.x + scrollX, y: r.y + scrollY });
   }
@@ -25,7 +26,7 @@ export function flipPlay() {
   requestAnimationFrame(() => {
     const { innerHeight: H } = window;
     let fresh = 0;
-    for (const el of document.querySelectorAll<HTMLElement>("main [data-flip]")) {
+    for (const el of allInPage("[data-flip]")) {
       const r = el.getBoundingClientRect();
       if (r.bottom < -80 || r.top > H + 80) continue;
       const was = old.get(el.getAttribute("data-flip") ?? "");

@@ -2,7 +2,8 @@
  * La page d'accueil commune : la même pour tous ceux qui n'ont rien réglé, gardée 30 secondes par le CDN
  * au lieu d'être fabriquée à chaque visite.
  *
- *   visiteur sans réglage → middleware.ts → « /?vue=commune », demandée SANS AUCUN COOKIE et gardée 30 s
+ *   visiteur sans réglage → proxy.ts → « /commune », demandée SANS AUCUN COOKIE et gardée 30 s ; elle-même lit
+ *                           « /?vue=commune », sans rien transmettre (app/commune/route.ts)
  *   tout autre visiteur   → la page fabriquée pour lui, comme toujours, que personne ne garde
  *
  * L'étanchéité tient à trois verrous indépendants (tests/common-page.test.ts) :
@@ -15,7 +16,9 @@
 import type { NextRequest } from "next/server";
 import { REVEAL_COOKIE, VISIT_COOKIE } from "./visit";
 
-export const COMMON_URL = "/?vue=commune";
+export const COMMON_URL = "/commune";
+/** L'accueil que /commune rapporte : la requête le tient à l'écart de proxy.ts, sinon il se demanderait lui-même. */
+export const COMMON_SOURCE = "/?vue=commune";
 export const COMMON_SECONDS = 30;
 /** Posé par next.config.ts sur la page commune seulement : la preuve qu'elle a été fabriquée sans cookie. */
 export const COMMON_MARK = "X-Clutch-Commune";

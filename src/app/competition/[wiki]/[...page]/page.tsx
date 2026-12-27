@@ -8,6 +8,7 @@ import { Later } from "@/components/Later";
 import { type Tab, TabsView } from "@/components/Tabs";
 import { TitlePath } from "@/components/TitlePath";
 import { cn, Empty, GameTag } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { competitionHref, isTeam, sameMatch, teamIn, teamsOf, upcomingFeed } from "@/lib/derive";
 import { infoDate } from "@/lib/format";
 import { pageToPath } from "@/lib/liquipedia/html";
@@ -17,8 +18,6 @@ import { accentOf } from "@/lib/team-colors";
 import { titlePath } from "@/lib/title-path";
 import { tournamentMatches } from "@/lib/tournament";
 import type { GameId, Match, StageBlock } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 type Params = Promise<{ wiki: string; page: string[] }>;
 
@@ -42,7 +41,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: t?.name ?? r.page };
 }
 
-export default async function CompetitionPage({
+export default function CompetitionPage(props: { params: Params; searchParams: Promise<Record<string, string | string[] | undefined>>; }) {
+  return (
+    <PageWait>
+      <CompetitionContent {...props} />
+    </PageWait>
+  );
+}
+
+async function CompetitionContent({
   params,
   searchParams,
 }: {

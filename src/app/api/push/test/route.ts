@@ -3,8 +3,6 @@ import { pushReady, sendPush } from "@/lib/push/send";
 import { loadSubs, saveSubs, subId } from "@/lib/push/store";
 
 /** Une notification d'essai vers cet appareil : de quoi vérifier que tout le chemin fonctionne. */
-export const dynamic = "force-dynamic";
-
 export async function POST(request: Request) {
   if (!(await isAdmin())) return Response.json({ ok: false, message: "Déverrouille d'abord les réglages avec ton code." }, { status: 403 });
   if (!pushReady()) return Response.json({ ok: false, message: "La clé VAPID_PRIVATE_KEY manque sur le serveur." }, { status: 503 });

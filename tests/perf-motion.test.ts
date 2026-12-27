@@ -137,4 +137,19 @@ describe("hors de l'écran, chaque boucle s'arrête", () => {
     expect([section.idle, dot.idle]).toEqual([false, true]);
     vi.unstubAllGlobals();
   });
+
+  it("le pingouin Orbit ne rêve que lorsqu'il dort", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("CSSStyleSheet", class { css = ""; replaceSync(css: string) { this.css = css; } });
+    const shadow = { adoptedStyleSheets: [] as { css: string }[] };
+    const root = { body: {}, getAnimations: () => [], querySelectorAll: (s: string) => (s === "orbit-header" ? [{ shadowRoot: shadow }] : []) } as unknown as Document;
+    watchIdle(root);
+    watchIdle(root);
+    // Une seule règle, même quand la page change ; les noms doivent être encore ceux du script.
+    expect(shadow.adoptedStyleSheets.map((r) => r.css)).toEqual([".mascot:not(.dort) .zz{animation:none}"]);
+    const orbit = readFileSync("public/orbit-header.js", "utf8");
+    for (const name of ["class=\"zz", ".dort .sommeil", "'mascot'"]) expect(orbit).toContain(name);
+    vi.unstubAllGlobals();
+  });
 });

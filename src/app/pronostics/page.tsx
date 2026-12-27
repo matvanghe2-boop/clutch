@@ -6,6 +6,7 @@ import { type BoardLine, PronoBoard } from "@/components/PronoBoard";
 import { PronoReveal } from "@/components/PronoReveal";
 import { Logo } from "@/components/Logo";
 import { cn, Empty, Num, SectionTitle } from "@/components/ui";
+import { PageWait } from "@/components/PageWait";
 import { findMatch, findPickMatch, matchHref, predictionResult, resolvePredictions, teamById } from "@/lib/derive";
 import { isAdmin } from "@/lib/admin";
 import { clock, dayLabel, shortDate } from "@/lib/format";
@@ -20,8 +21,6 @@ import { judge, possibleScores, type Verdict } from "@/lib/predictions";
 import type { TeamRef } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Pronostics" };
-export const dynamic = "force-dynamic";
-
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const ANY_FORMAT: [number, number][] = [3, 5, 7]
@@ -35,7 +34,15 @@ const REVEAL_WINDOW_S = 4 * 86400;
 
 const percent = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)} %` : "—");
 
-export default async function PredictionsPage({ searchParams }: { searchParams: SearchParams }) {
+export default function PredictionsPage(props: { searchParams: SearchParams }) {
+  return (
+    <PageWait>
+      <PredictionsContent {...props} />
+    </PageWait>
+  );
+}
+
+async function PredictionsContent({ searchParams }: { searchParams: SearchParams }) {
   // L'historique garde tous les pronos donnés ; seul le plateau « à faire » suit les équipes cochées sur cet appareil.
   const [snap, view, stored, admin, revealed] = await Promise.all([loadSnapshot(), loadView(), loadPredictions(), isAdmin(), revealedIds()]);
   const lost = (await searchParams).prono === "introuvable";
