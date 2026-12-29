@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Piece } from "./Piece";
 
 const THRESHOLD = 76;
 const MAX = 120;
@@ -13,10 +14,9 @@ function installed(): boolean {
 
 /**
  * Tirer pour rafraîchir, dans l'appli installée seulement : le navigateur le fait déjà dans un
- * onglet. Le logo descend avec le doigt, sa coupure s'ouvre à mesure, et tourne pendant la mise à
- * jour. Les données sont relues sans recharger la page.
+ * onglet. Le logo descend avec le doigt et tourne pendant la mise à jour. Les données sont relues sans recharger la page.
  */
-export function PullToRefresh({ mark }: { mark: string }) {
+export function PullToRefresh() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [enabled, setEnabled] = useState(false);
@@ -37,7 +37,6 @@ export function PullToRefresh({ mark }: { mark: string }) {
       el.style.transform = `translate(-50%, ${d - 56}px) rotate(${p * 200}deg)`;
       el.style.opacity = String(Math.min(1, d / 40));
       el.toggleAttribute("data-ready", d >= THRESHOLD);
-      el.style.setProperty("--open", p.toFixed(3));
     };
     const onStart = (e: TouchEvent) => {
       if (busy.current || scrollY > 0 || e.touches.length !== 1) return;
@@ -100,5 +99,9 @@ export function PullToRefresh({ mark }: { mark: string }) {
   }, [pending]);
 
   if (!enabled) return null;
-  return <div ref={pill} className="ptr" aria-hidden dangerouslySetInnerHTML={{ __html: mark }} />;
+  return (
+    <div ref={pill} className="ptr" aria-hidden>
+      <Piece name="logo" />
+    </div>
+  );
 }

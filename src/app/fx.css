@@ -617,6 +617,24 @@ html[data-live] .ambient[data-alive] .live-edge {
 /* ─────────────  Le bracket  ───────────── */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Un objet se pose quand sa page arrive ; le logo se penche au survol. */
+  @keyframes piece-pose {
+    from {
+      opacity: 0;
+      transform: translateY(-16px) rotate(-7deg) scale(0.86);
+    }
+  }
+  .empty-state .piece,
+  .board-piece {
+    animation: piece-pose 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+  .brand-mark {
+    transition: transform 0.45s var(--ease-spring);
+  }
+  .group:hover .brand-mark {
+    transform: rotate(-8deg) scale(1.08);
+  }
+
 
   /* ─────────────  La scène au défilement  ─────────────
 
@@ -1329,30 +1347,21 @@ html[data-live] .ambient[data-alive] .live-edge {
 
 /* ─────────────  Le logo de l'en-tête  ───────────── */
 
-.brand-mark {
+/* Les objets 3D (public/pieces). */
+.piece {
   display: block;
   flex-shrink: 0;
-  border-radius: 22%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  height: auto;
+  object-fit: contain;
+  user-select: none;
 }
-.brand-mark > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.empty-state .piece {
+  width: 7.5rem;
+  margin: 0 auto 0.5rem;
 }
-.brand-mark .mark-cut,
-.brand-mark .mark-seam {
-  transition:
-    transform 0.45s var(--ease-spring),
-    opacity 0.3s;
-}
-/* Au survol, la moitié droite du C s'écarte un peu plus, et la coupure s'allume. */
-.group:hover .brand-mark .mark-cut {
-  transform: translate(14px, -18px);
-}
-.group:hover .brand-mark .mark-seam {
-  opacity: 1;
-  filter: brightness(1.4);
+.brand-mark {
+  width: 2.375rem;
+  margin: -0.25rem -0.15rem;
 }
 
 /* ─────────────  Tirer pour rafraîchir (appli installée)  ───────────── */
@@ -1370,6 +1379,7 @@ html[data-standalone] {
   opacity: 0;
   transform: translate(-50%, -56px);
   border-radius: 12px;
+  background: #111827;
   box-shadow:
     0 8px 24px -6px rgb(0 0 0 / 0.8),
     0 0 0 1px rgb(255 255 255 / 0.12);
@@ -1378,15 +1388,8 @@ html[data-standalone] {
     opacity 0.25s;
   pointer-events: none;
 }
-.ptr > svg {
-  display: block;
+.ptr > .piece {
   width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-/* La coupure du C s'ouvre à mesure qu'on tire. */
-.ptr .mark-cut {
-  transform: translate(calc(var(--open, 0) * 18px), calc(var(--open, 0) * -24px));
 }
 .ptr[data-ready] {
   box-shadow:

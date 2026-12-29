@@ -103,10 +103,11 @@ export function Num({ value, suffix }: { value: number; suffix?: string }) {
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
+/** `piece` : un objet 3D à la place du radar, là où l'écran vide tient la vedette. */
+export function Empty({ children, piece }: { children: React.ReactNode; piece?: React.ReactNode }) {
   return (
     <div className="empty-state rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-faint">
-      <span className="empty-radar" aria-hidden />
+      {piece ?? <span className="empty-radar" aria-hidden />}
       {children}
     </div>
   );

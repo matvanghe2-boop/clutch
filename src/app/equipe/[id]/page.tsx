@@ -13,6 +13,7 @@ import { Lineup, RosterCards } from "@/components/RosterCards";
 import { TabsView, type Tab } from "@/components/Tabs";
 import { EraMoment, EraTable, FormerRoster, GamesStats, Honors, IdentityCard, PalmaresCard, rankFigure, TeamStatistics } from "@/components/team-stats";
 import { Logo } from "@/components/Logo";
+import { Piece } from "@/components/Piece";
 import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
 import { GamePlate, TeamHero, TeamTitle } from "@/components/versus";
 import { PageWait } from "@/components/PageWait";
@@ -165,7 +166,7 @@ async function TeamContent({ params, searchParams }: { params: Params; searchPar
       <IdentityCard info={data?.info} rank={rankFigure(team.game, data?.info, rankOf(snap, team.game, ownRef))} palmares={palmares} now={now} />
       <section>
         <SectionTitle aside={upcoming.length > 1 ? <button type="button" data-tab-go="matchs" className="text-xs text-faint hover:text-dim">Les {upcoming.length} matchs à venir →</button> : undefined}>Prochain match</SectionTitle>
-        {nextMatch ? <MatchRow o={nextMatch} now={now} h2h={headToHead(snap, team, nextMatch.them)} /> : <Empty>Aucun match annoncé{team.game === "callofduty" ? " : la CDL est peut-être à l'intersaison" : ""}.</Empty>}
+        {nextMatch ? <MatchRow o={nextMatch} now={now} h2h={headToHead(snap, team, nextMatch.them)} /> : <Empty piece={<Piece game={team.game} />}>Aucun match annoncé{team.game === "callofduty" ? " : la CDL est peut-être à l'intersaison" : ""}.</Empty>}
       </section>
       <div className={ranking ? "grid items-start gap-10 lg:grid-cols-2" : undefined}>
         {ranking && (
@@ -193,7 +194,7 @@ async function TeamContent({ params, searchParams }: { params: Params; searchPar
             ))}
           </div>
         ) : (
-          <Empty>Aucun match annoncé{team.game === "callofduty" ? " : la CDL est peut-être à l'intersaison" : ""}.</Empty>
+          <Empty piece={<Piece game={team.game} />}>Aucun match annoncé{team.game === "callofduty" ? " : la CDL est peut-être à l'intersaison" : ""}.</Empty>
         )}
       </section>
       <div className="grid items-start gap-10 lg:grid-cols-2">

@@ -5,6 +5,7 @@ import { clock, shortDay } from "@/lib/format";
 import { type PathStep, pathText, roundFr, type TitlePath as Path } from "@/lib/title-path";
 import type { Match, TeamRef } from "@/lib/types";
 import { Logo } from "./Logo";
+import { Piece } from "./Piece";
 import "@/styles/title-path.css";
 
 /** Au-delà, les noms ne tiennent plus : on compte. */
@@ -32,6 +33,7 @@ export function TitlePath({ path, team, now }: { path: Path; team: FollowedTeam;
         <h2 className="display text-xl sm:text-3xl">{text.left}</h2>
         <p className="mt-1 text-sm text-dim">{text.next}</p>
       </header>
+      <Piece name="trophee" className="path-piece" />
       <ol className="path-steps">
         {before && (
           <li className="path-step" data-now="" style={{ "--i": 0 } as React.CSSProperties}>

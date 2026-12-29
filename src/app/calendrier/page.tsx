@@ -10,6 +10,7 @@ import { Pills } from "@/components/Pills";
 import { placeOf } from "@/config/places";
 import { competitionHref, teamsOf } from "@/lib/derive";
 import { Logo } from "@/components/Logo";
+import { Piece } from "@/components/Piece";
 import { cn, Empty, GameTag, SectionTitle } from "@/components/ui";
 import { PageWait } from "@/components/PageWait";
 import { addDays, calendarData, type CalCompetition, type CalMatch, monthGrid, type Scope, shiftMonth } from "@/lib/calendar";
@@ -219,7 +220,7 @@ async function CalendarContent({ searchParams }: { searchParams: SearchParams })
         <section className={display === "semaine" ? "hidden" : undefined}>
           <SectionTitle>Agenda</SectionTitle>
           {agenda.length === 0 ? (
-            <Empty>Rien de prévu ce mois-ci{game ? ` en ${GAMES[game].label}` : ""} pour l&apos;instant.</Empty>
+            <Empty piece={game && <Piece game={game} />}>Rien de prévu ce mois-ci{game ? ` en ${GAMES[game].label}` : ""} pour l&apos;instant.</Empty>
           ) : (
             <div className="space-y-6">
               {past.length > 0 && coming.length > 0 && (

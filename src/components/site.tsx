@@ -8,7 +8,7 @@ import { loadSnapshot } from "@/lib/load-snapshot";
 import { loadView } from "@/lib/load-view";
 import { awaitingPick, PICK_SOON_S } from "@/lib/picks";
 import { loadPredictions } from "@/lib/prediction-store";
-import { markSvg } from "@/lib/brand-mark";
+import { Piece } from "@/components/Piece";
 import { matchMorph, teamMorph } from "@/lib/morph-attrs";
 import { hasFreshWin } from "@/lib/orbit-signal";
 import { autoRefresh, STALE_MS } from "@/lib/sync/auto";
@@ -135,7 +135,7 @@ function NavIcon({ name }: { name: keyof typeof ICONS }) {
 function Brand() {
   return (
     <Link href="/" className="group flex items-center gap-2">
-      <Mark className="size-7" />
+      <Piece name="logo" className="brand-mark" />
       <span className="brand-text display text-2xl tracking-[0.1em]">CLUTCH</span>
     </Link>
   );
@@ -323,11 +323,6 @@ export async function SiteHeader() {
     <Ticker snap={snap} now={now} />
     </>
   );
-}
-
-/** Le même dessin que l'icône de l'appli (src/lib/brand-mark.ts). Au survol, la coupure s'ouvre un peu plus. */
-function Mark({ className }: { className?: string }) {
-  return <span className={`brand-mark ${className ?? ""}`} aria-hidden dangerouslySetInnerHTML={{ __html: markSvg({ rounded: true, id: "entete" }) }} />;
 }
 
 /** Heure de la dernière vérification par la synchro (signal de vie publié au moins toutes les 2 h). */

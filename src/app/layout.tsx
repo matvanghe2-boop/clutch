@@ -7,7 +7,6 @@ import { PullToRefresh } from "@/components/PullToRefresh";
 import { VisitClock } from "@/components/VisitClock";
 import { FIRST_PAINT } from "@/components/PageWait";
 import { HeaderShell, NavSkeleton, SiteFooter, SiteHeader } from "@/components/site";
-import { markSvg } from "@/lib/brand-mark";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -63,7 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <MotionRoot />
         <VisitClock />
         <div id="fx-layer" aria-hidden />
-        <PullToRefresh mark={markSvg({ rounded: true, id: "tirer" })} />
+        <PullToRefresh />
         {/*
           Signature du réseau Orbit : écran d'ouverture, et pingouin esport dans
           la barre du site (SiteHeader). Copies servies depuis public/ (et mises

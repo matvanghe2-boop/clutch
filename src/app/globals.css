@@ -841,10 +841,17 @@ html.motion main section.arena:not([data-in]) {
     display: flex;
     align-items: center;
     padding: 0.85rem 1.2rem 0.4rem;
+    gap: 0.7rem;
     font-size: 2.75rem;
+  }
+  .board-title > span {
     background: linear-gradient(95deg, #fff 30%, #9ec2ff 62%, #bdeb94);
     background-clip: text;
     color: transparent;
+  }
+  .board-piece {
+    width: 4.25rem;
+    margin: -0.4rem 0 -0.4rem -0.3rem;
   }
   .board-cell {
     position: relative;

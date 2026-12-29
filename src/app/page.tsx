@@ -7,6 +7,7 @@ import { FollowBar } from "@/components/FollowBar";
 import { Pills } from "@/components/Pills";
 import { SinceVisit } from "@/components/SinceVisit";
 import { Logo } from "@/components/Logo";
+import { Piece } from "@/components/Piece";
 import { Empty, ResultBadge, SectionTitle } from "@/components/ui";
 import { PageWait } from "@/components/PageWait";
 import { formOf, type HeadToHead, headToHead, historyOf, longOver, opponentKey, type Oriented, recentFeed, statusOf, teamsOf, trackedTournaments, upcomingFeed } from "@/lib/derive";
@@ -125,7 +126,7 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Record<stri
     {
       id: "prochain",
       label: "Prochain match",
-      node: hero ? <NextMatch o={hero} now={now} h2h={headToHead(snap, hero.team, hero.them)} /> : <Empty>Aucun match annoncé pour {game ? GAMES[game].label : "tes équipes"} pour le moment.</Empty>,
+      node: hero ? <NextMatch o={hero} now={now} h2h={headToHead(snap, hero.team, hero.them)} /> : <Empty piece={<Piece {...(game ? { game } : { name: "logo" as const })} />}>Aucun match annoncé pour {game ? GAMES[game].label : "tes équipes"} pour le moment.</Empty>,
     },
     ...(rest.length > 0
       ? [

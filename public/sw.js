@@ -20,7 +20,7 @@
  * cache dès l'installation : hors connexion, sans eux, l'écran de chargement
  * resterait une page vide pendant 8 s avant de s'effacer.
  */
-const VERSION = "v8"; // v7 : trente pages gardées au plus ; v8 : pingouin Orbit au repos quand il est éveillé
+const VERSION = "v9"; // v7 : trente pages gardées au plus ; v8 : pingouin Orbit au repos quand il est éveillé ; v9 : objets 3D
 const PAGES = `clutch-pages-${VERSION}`;
 const ASSETS = `clutch-assets-${VERSION}`;
 const LOGOS = `clutch-logos-${VERSION}`;
@@ -55,7 +55,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
-  } else if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
+  } else if (url.origin === self.location.origin && (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pieces/"))) {
     event.respondWith(cacheFirst(request, ASSETS));
   } else if (url.origin === self.location.origin && ORBIT_FILES.includes(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request, ORBIT));

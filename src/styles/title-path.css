@@ -13,6 +13,16 @@
   font-weight: 600;
   color: var(--accent);
 }
+/* Le trophée, au bout du chemin. */
+.path-piece {
+  position: absolute;
+  right: 0.9rem;
+  top: 0.5rem;
+  width: 5.5rem;
+}
+.path-head {
+  padding-right: 5.6rem;
+}
 .path-steps {
   display: flex;
   /* De la place pour l'anneau qui bat, que le défilement couperait. */

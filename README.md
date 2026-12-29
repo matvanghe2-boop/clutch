@@ -380,8 +380,8 @@ sous l'en-tête. Tout est dans [`src/app/globals.css`](src/app/globals.css) :
   et retiré après 6 s si le JavaScript du site n'a pas démarré. Une section sans `data-in` est invisible :
   `watchSections` (`src/lib/reveal.ts`) ne tient donc aucune liste à part. Tout ce qui bouge est dans
   `prefers-reduced-motion: no-preference` : qui a coupé les animations voit tout, tout de suite.
-- **Le logo** (`src/lib/brand-mark.ts`) : un seul dessin pour l'icône, le favicon, l'en-tête et les raccourcis ;
-  `npx tsx scripts/icons.ts` régénère toutes les images.
+- **Le logo** : un objet 3D rendu dans Blender, comme les pièces de `public/pieces` (`components/Piece.tsx`). Le projet Atelier
+  les fabrique, icônes comprises : `python blender/reseau/logos.py`. `npx tsx scripts/icons.ts` ne fait plus que les icônes plates.
 - **Appli installée** : raccourcis de l'icône (`manifest.ts`, une entrée par équipe suivie), tirer pour rafraîchir
   (`components/PullToRefresh.tsx`, seulement en plein écran), onglet qui affiche le direct (`LiveSignal.tsx`).
 - **Interactions** : aperçu au survol ou à l'appui long (`motion/peek.ts`, données de `/api/apercu` mises en
@@ -512,7 +512,7 @@ Clutch s'installe comme une appli (PWA) :
 Le service worker ([`public/sw.js`](public/sw.js)) passe **d'abord par le
 réseau** : en ligne, on voit toujours les données et la version du jour. Le
 cache ne sert qu'hors connexion, avec la dernière version vue de chaque page.
-Les icônes se régénèrent avec `npx tsx scripts/icons.ts`.
+Les icônes viennent du projet Atelier (`blender/reseau/logos.py`).
 
 ## Notifications
 

@@ -6,6 +6,7 @@ import { MatchRow, NextMatch, ResultRow } from "@/components/matches";
 import { StreamPlayer } from "@/components/StreamPlayer";
 import { Logo } from "@/components/Logo";
 import { StreamLinks } from "@/components/StreamLinks";
+import { Piece } from "@/components/Piece";
 import { cn, Empty, LiveBadge, SectionTitle } from "@/components/ui";
 import { PageWait } from "@/components/PageWait";
 import { headToHead, matchHref, type Oriented, statusOf, upcomingFeed } from "@/lib/derive";
@@ -74,7 +75,7 @@ async function TonightContent() {
 
       <FollowBar />
 
-      {nothing && <Empty>Aucun match annoncé pour tes équipes pour le moment.</Empty>}
+      {nothing && <Empty piece={<Piece name="logo" />}>Aucun match annoncé pour tes équipes pour le moment.</Empty>}
 
       {clashing.length > 1 && (
         <div className="clash-banner panel">

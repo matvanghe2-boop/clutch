@@ -5,6 +5,7 @@ import { ExactMoment } from "@/components/Moments";
 import { type BoardLine, PronoBoard } from "@/components/PronoBoard";
 import { PronoReveal } from "@/components/PronoReveal";
 import { Logo } from "@/components/Logo";
+import { Piece } from "@/components/Piece";
 import { cn, Empty, Num, SectionTitle } from "@/components/ui";
 import { PageWait } from "@/components/PageWait";
 import { findMatch, findPickMatch, matchHref, predictionResult, resolvePredictions, teamById } from "@/lib/derive";
@@ -101,7 +102,10 @@ async function PredictionsContent({ searchParams }: { searchParams: SearchParams
     <div className="space-y-10">
       <div>
         <header className="board-top" aria-label="Bilan des pronostics">
-          <h1 className="board-title display">Pronos</h1>
+          <h1 className="board-title display">
+            <Piece name="buzzer" className="board-piece" />
+            <span>Pronos</span>
+          </h1>
           <Cell label="Points" value={<Num value={points} />} big />
           <Cell label="Exacts" value={<Num value={exact} />} detail={judged.length ? `sur ${judged.length}` : undefined} />
           <Cell label="Vainqueurs" value={percent(winners, judged.length)} detail={judged.length ? `${winners} sur ${judged.length}` : undefined} />
@@ -190,7 +194,7 @@ async function PredictionsContent({ searchParams }: { searchParams: SearchParams
             })}
           </ol>
         ) : (
-          <Empty>Aucun pronostic pour l&apos;instant. Ouvre un match à venir (« Détails du match ») pour donner ton score.</Empty>
+          <Empty piece={<Piece name="buzzer" />}>Aucun pronostic pour l&apos;instant. Ouvre un match à venir (« Détails du match ») pour donner ton score.</Empty>
         )}
       </section>
     </div>

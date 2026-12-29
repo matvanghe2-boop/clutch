@@ -27,7 +27,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 - Moteur de synchro : `src/lib/sync/engine.ts` (`runPass`), appelé par `scripts/refresh.ts`, `after()` et `/api/sync`.
   **Aucune page n'attend jamais Liquipedia pour s'afficher.**
 - `src/lib/stats.ts`, `eras.ts` (stats par effectif, défaut = effectif actuel), `schedule.ts`, `bracket.ts`,
-  `push/` (Web Push), `motion/` (animations), `team-colors.ts`, `brand-mark.ts` (logo).
+  `push/` (Web Push), `motion/` (animations), `team-colors.ts`, `brand-mark.ts` (pastille des notifications ; le logo 3D est `public/pieces/`, `components/Piece.tsx`).
 - Sources lues par le moteur : pages d'équipe, de compétition **et leurs sous-pages de phases**, listes du wiki,
   `Liquipedia:Matches` (« ticker », `liquipedia/ticker.ts`), `Portal:Transfers` (`liquipedia/transfers.ts`), et hors
   Liquipedia les flux RSS (`lib/news.ts`, tâche `free` : ne compte pas dans les pages de la passe).
@@ -95,6 +95,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
   lu dans l'instantané : jamais d'attente de Liquipedia.
 
 ## État actuel
+- 2026-12-30 : **logo et pièces 3D**, faits dans Blender (projet Atelier, `blender/reseau/`), envoyés sur `main` à la demande de l'utilisateur, sans relecture ni contrôle en ligne : C fendu (logo), trophée (chemin vers le titre, palmarès), buzzer (Pronos), un objet par jeu (écrans vides).
 - 2026-12-27, **mis en ligne** : Next 16.5 et React 19.3, pages en deux temps, fond allégé sur téléphone (la scène s'anime 2,4 s, se pose en image,
   puis dérive en CSS). La relecture par l'agent a été coupée avant son verdict : l'utilisateur a demandé d'arrêter et de mettre en ligne.
   Mesuré en local (téléphone simulé, processeur ÷ 4, machine chargée, ancienne → nouvelle version en alternance, médianes) : processeur au
@@ -115,6 +116,7 @@ L'utilisateur veut de **vraies fonctionnalités qui changent l'usage**, pas des 
 Aucune.
 
 ## Prochaines étapes / idées en attente
+- À vérifier par l'utilisateur (2026-12-30) : son goût pour les objets 3D, et l'icône sur son téléphone. Au téléphone, l'en-tête ne montre que le pingouin du réseau, pas le C ; coupes du palmarès en or plutôt qu'argent.
 - À vérifier par l'utilisateur : l'allure avec les polices prévues (Barlow Condensed et Geist), affichées depuis le 2026-12-25 seulement. Leurs variables
   doivent rester sur `<html>`, là où `--font-sans` et `--font-display` se calculent (`tests/polices.test.ts`) ; sur `<body>`, rien ne s'affiche.
 - Contrôle de la page commune en ligne : `X-Clutch-Commune` vaut `MISS` puis `HIT` sans réglage, et n'apparaît jamais avec un cookie personnel.
